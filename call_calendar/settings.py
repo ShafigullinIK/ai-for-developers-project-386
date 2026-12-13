@@ -62,8 +62,8 @@ DATABASES = {
 }
 
 LANGUAGE_CODE = "ru"
-TIME_ZONE = "UTC"
 CALENDAR_TIME_ZONE = "Asia/Almaty"
+TIME_ZONE = CALENDAR_TIME_ZONE
 CALL_TYPES = {
     "short": {
         "name": "Короткий звонок",
