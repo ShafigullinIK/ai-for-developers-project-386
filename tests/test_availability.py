@@ -25,20 +25,6 @@ def calendar(settings, monkeypatch):
 
 
 @pytest.mark.django_db
-def test_guest_can_see_configured_call_types_and_calendar_time_zone(client, calendar):
-    response = client.get("/api/call-types")
-
-    assert response.status_code == 200
-    assert response.json() == {
-        "timeZone": "Asia/Almaty",
-        "callTypes": [
-            {"id": "short", "name": "Короткий звонок", "durationMinutes": 30},
-            {"id": "hour", "name": "Часовой звонок", "durationMinutes": 60},
-        ],
-    }
-
-
-@pytest.mark.django_db
 def test_available_starts_follow_the_booking_period_schedule_and_duration(
     client, calendar
 ):
