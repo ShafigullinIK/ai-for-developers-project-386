@@ -105,6 +105,31 @@
         outline-offset: 2px;
       }
 
+      .call-type-catalog {
+        display: grid;
+        gap: 0.5rem;
+        margin: 0 0 1rem;
+        padding: 0;
+        list-style: none;
+      }
+
+      .call-type-catalog[hidden] {
+        display: none;
+      }
+
+      .call-type-catalog li {
+        padding: 0.75rem;
+        border: 1px solid #dbe4ef;
+        border-radius: 0.5rem;
+        overflow-wrap: anywhere;
+      }
+
+      .call-type-catalog p + p {
+        margin-top: 0.25rem;
+        color: #4d5e74;
+        white-space: pre-wrap;
+      }
+
       .booking-summary {
         padding: 0.75rem;
         border-radius: 0.5rem;
@@ -128,6 +153,8 @@
         {% csrf_token %}
         <fieldset id="booking-fields" class="booking-fields" aria-label="Данные бронирования">
           <div>
+            <ul id="call-type-catalog" class="call-type-catalog" role="list"
+                aria-label="Доступные типы звонков" hidden></ul>
             <label for="call-type">Тип звонка</label>
             <select id="call-type" disabled>
               <option value="" disabled selected>Выберите тип звонка</option>

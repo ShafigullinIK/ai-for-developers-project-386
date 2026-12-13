@@ -4,8 +4,11 @@ export default defineConfig({
   build: {
     outDir: "build/static/frontend",
     rolldownOptions: {
-      input: "frontend/main.ts",
-      output: { entryFileNames: "app.js" },
+      input: {
+        app: "frontend/main.ts",
+        "upcoming-bookings": "frontend/upcoming-bookings.ts",
+      },
+      output: { entryFileNames: "[name].js" },
     },
   },
 });

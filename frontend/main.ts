@@ -1,5 +1,5 @@
 import { createBooking, getAvailability, listCallTypes } from "./generated/sdk.gen";
-import type { AvailabilityDay, CallType } from "./generated/types.gen";
+import type { AvailabilityDay, CallType, CatalogCallType } from "./generated/types.gen";
 
 const form = document.querySelector<HTMLFormElement>("#booking-form");
 if (form) {
@@ -7,6 +7,7 @@ if (form) {
 }
 
 async function enableBooking(form: HTMLFormElement): Promise<void> {
+  const catalog = form.querySelector<HTMLUListElement>("#call-type-catalog");
   const callType = form.querySelector<HTMLSelectElement>("#call-type");
   const date = form.querySelector<HTMLSelectElement>("#booking-date");
   const startTime = form.querySelector<HTMLSelectElement>("#booking-time");
@@ -21,6 +22,7 @@ async function enableBooking(form: HTMLFormElement): Promise<void> {
   const confirmationDetails = document.querySelector<HTMLElement>("#confirmation-details");
 
   if (
+    !catalog ||
     !callType ||
     !date ||
     !startTime ||
@@ -41,8 +43,10 @@ async function enableBooking(form: HTMLFormElement): Promise<void> {
   const requestOptions = { baseUrl, throwOnError: true } as const;
 
   try {
-    const { data } = await listCallTypes(requestOptions);
+    const { data } = await listCallTypes({ ...requestOptions, cache: "no-store" });
     calendarZone.textContent = data.timeZone;
+    catalog.replaceChildren(...data.callTypes.map(callTypeEntry));
+    catalog.hidden = data.callTypes.length === 0;
     updateOptions(
       callType,
       data.callTypes.map(
@@ -214,6 +218,22 @@ async function enableBooking(form: HTMLFormElement): Promise<void> {
     callType.disabled = true;
     status.textContent = "Не удалось загрузить типы звонков. Обновите страницу.";
   }
+}
+
+function callTypeEntry(type: CatalogCallType): HTMLLIElement {
+  const entry = document.createElement("li");
+  const title = document.createElement("p");
+  const name = document.createElement("strong");
+  name.textContent = type.name;
+  title.append(name, ` · ${type.durationMinutes} мин`);
+  entry.append(title);
+
+  if (type.description) {
+    const description = document.createElement("p");
+    description.textContent = type.description;
+    entry.append(description);
+  }
+  return entry;
 }
 
 function bookingDetails(type: CallType, date: string, time: string, timeZone: string): string {
