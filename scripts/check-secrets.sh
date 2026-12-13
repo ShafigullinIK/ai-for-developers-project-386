@@ -1,11 +1,13 @@
 #!/bin/sh
 set -eu
 
-base=${CHECK_BASE:-origin/main}
-if [ "$base" = "0000000000000000000000000000000000000000" ]; then
-  # A new push ref has no previous tip.
-  base=origin/main
-fi
+base=${CHECK_BASE:-}
+case "$base" in
+  ""|0000000000000000000000000000000000000000)
+    # Local runs and new push refs have no event base.
+    base=origin/main
+    ;;
+esac
 
 base=$(git rev-parse --verify --end-of-options "$base^{commit}")
 head=$(git rev-parse --verify --end-of-options "${CHECK_HEAD:-HEAD}^{commit}")

@@ -1,4 +1,13 @@
 generated-files: report
+
+# .github/jactionlint-baseline.json содержит пять замечаний только для
+# автоматически управляемого Хекслетом hexlet-check.yml. Пересмотр 2027-03-13.
+# concurrency-limits: настройки запусков задаёт генератор Хекслета.
+# missing-timeout и missing-permissions в build: job задаёт генератор Хекслета.
+# unpinned-uses для actions/checkout@v7 и hexlet/project-action@release:
+# ссылки на оба Actions задаёт генератор Хекслета.
+baseline: true
+
 rules:
   unpinned-uses: error
 
@@ -6,31 +15,4 @@ ignores:
   - rule: duplicate-triggers
     file: .github/workflows/check.yml
     reason: Issue 5 требует проверять каждый push, включая ветки без открытого PR, и каждый PR в main.
-    expires: "2027-03-13"
-  - rule: concurrency-limits
-    file: .github/workflows/hexlet-check.yml
-    reason: Хекслет управляет триггерами и настройками запусков этого workflow.
-    expires: "2027-03-13"
-  - rule: missing-timeout
-    file: .github/workflows/hexlet-check.yml
-    job: build
-    reason: Хекслет управляет настройками job build и запрещает менять workflow.
-    expires: "2027-03-13"
-  - rule: missing-permissions
-    file: .github/workflows/hexlet-check.yml
-    job: build
-    reason: Хекслет управляет настройками job build и запрещает менять workflow.
-    expires: "2027-03-13"
-  - rule: unpinned-uses
-    file: .github/workflows/hexlet-check.yml
-    job: build
-    uses: actions/checkout@v7
-    reason: Версию checkout выбирает генератор workflow Хекслета.
-    expires: "2027-03-13"
-  - rule: unpinned-uses
-    file: .github/workflows/hexlet-check.yml
-    job: build
-    step: Hexlet project check
-    uses: hexlet/project-action@release
-    reason: Ссылку на проверку задаёт генератор workflow Хекслета.
     expires: "2027-03-13"
