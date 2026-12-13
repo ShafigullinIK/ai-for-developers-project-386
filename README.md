@@ -47,7 +47,7 @@
 
 ### Проверки проекта
 
-Команда `mise run check` генерирует OpenAPI и SDK, собирает фронтенд, запускает Ruff, Oxlint, проверку типов TypeScript и дымовой тест с `pytest-django`. Ruff проверяет форматирование Python, Oxfmt — рукописных файлов TypeScript. Jactionlint проверяет все workflow и требует полные SHA для Actions. Временные исключения для workflow Хекслета указаны в [конфигурации jactionlint](.github/jactionlint.yaml).
+Команда `mise run check` генерирует OpenAPI и SDK, собирает фронтенд, запускает Ruff, Oxlint, проверку типов TypeScript и тесты с `pytest-django`, включая сквозной сценарий в Chromium. Ruff проверяет форматирование Python, Oxfmt — рукописных файлов TypeScript. Jactionlint проверяет все workflow и требует полные SHA для Actions. Временные исключения для workflow Хекслета указаны в [конфигурации jactionlint](.github/jactionlint.yaml).
 
 GitHub Actions запускает эту команду при каждом `push` и для каждого PR в `main`. Для слияния в `main` нужен PR с успешной проверкой `Project checks`. Для PR Betterleaks сканирует коммиты между целевой веткой и вершиной PR, включая секреты, которые удалили последующим коммитом. При `push` диапазон начинается от прежней вершины ветки, а для новой ветки — от `origin/main`. [Разовый аудит истории](docs/quality-gates-audit.md).
 
@@ -76,7 +76,7 @@ mise run setup
 mise daemons start postgres
 ```
 
-`mise install` устанавливает PostgreSQL 17.12 и pitchfork вместе с Python, Node.js и Heavy 0.1.2. `mise run setup` устанавливает uv в каталог `.tools/uv/` и восстанавливает зависимости по `uv.lock` и `package-lock.json`.
+`mise install` устанавливает PostgreSQL 17.12 и pitchfork вместе с Python, Node.js и Heavy 0.1.2. `mise run setup` устанавливает uv в каталог `.tools/uv/` и восстанавливает зависимости по `uv.lock` и `package-lock.json`. Эта же команда устанавливает Chromium для сквозных тестов.
 
 При первом старте PostgreSQL создаёт пустую базу `call_calendar` с одноимённым пользователем. При необходимости задайте `POSTGRES_DB`, `POSTGRES_USER` и `POSTGRES_PASSWORD` в `.env` до первого запуска. Команда `mise daemons start postgres` ждёт готовности базы. Данные хранятся в `.postgres/data/` внутри клона и сохраняются при остановке.
 

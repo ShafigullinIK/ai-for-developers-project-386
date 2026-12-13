@@ -1,10 +1,28 @@
+import json
+import re
+from datetime import UTC, datetime, timedelta
+
 from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
 from django.db import OperationalError, connection
 from django.http import JsonResponse
 from django.utils import timezone
-from django.views.decorators.http import require_GET
+from django.views.decorators.http import require_GET, require_POST
 
-from .availability import available_days
+from .availability import available_days, is_scheduled_start
+from .models import (
+    CALL_TYPE_ID_MAX_LENGTH,
+    GUEST_EMAIL_MAX_LENGTH,
+    GUEST_NAME_MAX_LENGTH,
+    Booking,
+)
+
+# Allow fractional seconds only when they are exactly representable in PostgreSQL.
+RFC3339_DATE_TIME = re.compile(
+    r"[0-9]{4}-[0-9]{2}-[0-9]{2}[Tt][0-9]{2}:[0-9]{2}:[0-9]{2}"
+    r"(?:\.[0-9]{1,6}0*)?(?:[Zz]|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])"
+)
 
 
 @require_GET
@@ -24,11 +42,7 @@ def call_types(request):
         {
             "timeZone": settings.CALENDAR_TIME_ZONE,
             "callTypes": [
-                {
-                    "id": call_type_id,
-                    "name": call_type["name"],
-                    "durationMinutes": call_type["duration_minutes"],
-                }
+                call_type_details(call_type_id, call_type)
                 for call_type_id, call_type in settings.CALL_TYPES.items()
             ],
         }
@@ -41,6 +55,122 @@ def availability(request):
     if call_type is None:
         return JsonResponse({"message": "Неизвестный тип звонка."}, status=404)
 
+    days = available_days(call_type["duration_minutes"], timezone.now())
+    for day in days:
+        day["startTimes"] = [utc_timestamp(start) for start in day["startTimes"]]
+    return JsonResponse({"days": days})
+
+
+@require_POST
+def create_booking(request):
+    try:
+        payload = json.loads(request.body)
+    except ValueError:
+        payload = None
+    if not isinstance(payload, dict):
+        return JsonResponse(
+            {"code": "invalid_request", "message": "Отправьте данные бронирования."},
+            status=400,
+        )
+
+    call_type_id = text_field(payload, "callTypeId")
+    call_type = settings.CALL_TYPES.get(call_type_id)
+    starts_at = parse_start(text_field(payload, "startsAt"))
+    name = text_field(payload, "name").strip()
+    email = text_field(payload, "email").strip()
+
+    errors = {}
+    if call_type is None or len(call_type_id) > CALL_TYPE_ID_MAX_LENGTH:
+        errors["callTypeId"] = "Выберите тип звонка."
+    if starts_at is None:
+        errors["startsAt"] = "Выберите время начала звонка."
+    if not name or len(name) > GUEST_NAME_MAX_LENGTH:
+        errors["name"] = f"Введите имя длиной до {GUEST_NAME_MAX_LENGTH} символов."
+    try:
+        validate_email(email)
+    except ValidationError:
+        errors["email"] = "Введите корректный email."
+    if len(email) > GUEST_EMAIL_MAX_LENGTH:
+        errors["email"] = f"Введите email длиной до {GUEST_EMAIL_MAX_LENGTH} символов."
+    if errors:
+        return invalid_fields(errors)
+
+    now = timezone.now()
+    if starts_at <= now:
+        return JsonResponse(
+            {
+                "code": "start_in_past",
+                "message": "Это время уже прошло. Выберите другое.",
+            },
+            status=400,
+        )
+
+    duration = timedelta(minutes=call_type["duration_minutes"])
+    if not is_scheduled_start(starts_at, duration, now):
+        return invalid_fields({"startsAt": "Это время недоступно. Выберите другое."})
+
+    ends_at = starts_at + duration
+    if not Booking.create_if_available(
+        call_type_id=call_type_id,
+        starts_at=starts_at,
+        ends_at=ends_at,
+        guest_name=name,
+        guest_email=email,
+    ):
+        return JsonResponse(
+            {"message": "Это время уже заняли. Выберите другое."},
+            status=409,
+        )
+
     return JsonResponse(
-        {"days": available_days(call_type["duration_minutes"], timezone.now())}
+        {
+            "callType": call_type_details(call_type_id, call_type),
+            "startsAt": utc_timestamp(starts_at),
+            "endsAt": utc_timestamp(ends_at),
+            "timeZone": settings.CALENDAR_TIME_ZONE,
+        },
+        status=201,
     )
+
+
+def invalid_fields(errors):
+    return JsonResponse(
+        {
+            "code": "invalid_fields",
+            "message": "Проверьте данные бронирования.",
+            "errors": errors,
+        },
+        status=400,
+    )
+
+
+def call_type_details(call_type_id, call_type):
+    return {
+        "id": call_type_id,
+        "name": call_type["name"],
+        "durationMinutes": call_type["duration_minutes"],
+    }
+
+
+def text_field(payload, field):
+    value = payload.get(field)
+    if not isinstance(value, str) or "\0" in value:
+        return ""
+    try:
+        value.encode()
+    except UnicodeEncodeError:
+        return ""
+    return value
+
+
+def parse_start(value):
+    if not RFC3339_DATE_TIME.fullmatch(value):
+        return None
+    try:
+        return datetime.fromisoformat(value.upper()).astimezone(UTC)
+    except OverflowError, ValueError:
+        return None
+
+
+def utc_timestamp(value):
+    return value.isoformat().removesuffix("+00:00") + "Z"

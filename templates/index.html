@@ -51,7 +51,26 @@
         font-weight: 600;
       }
 
-      select {
+      fieldset {
+        min-width: 0;
+        padding: 0;
+        border: 0;
+      }
+
+      .guest-fields {
+        display: grid;
+        gap: 1rem;
+        margin: 0;
+      }
+
+      [hidden] {
+        display: none;
+      }
+
+      select,
+      input,
+      button {
+        box-sizing: border-box;
         width: 100%;
         min-height: 2.75rem;
         padding: 0.5rem 0.75rem;
@@ -62,16 +81,34 @@
         font: inherit;
       }
 
-      select:disabled {
+      button {
+        border-color: #1456ae;
+        color: white;
+        background: #1456ae;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      select:disabled,
+      input:disabled,
+      button:disabled {
         border-color: #b5c1d0;
         color: #4d5e74;
         background: #f1f5fa;
         opacity: 1;
       }
 
-      select:focus-visible {
+      select:focus-visible,
+      input:focus-visible,
+      button:focus-visible {
         outline: 2px solid #1456ae;
         outline-offset: 2px;
+      }
+
+      .booking-summary {
+        padding: 0.75rem;
+        border-radius: 0.5rem;
+        background: #f1f5fa;
       }
 
       #booking-status:not(:empty) {
@@ -83,27 +120,46 @@
     <main>
       <h1>Календарь звонков</h1>
       <p>Часовой пояс календаря — <span id="calendar-zone">…</span></p>
-      <div class="booking-fields">
-        <div>
-          <label for="call-type">Тип звонка</label>
-          <select id="call-type" disabled>
-            <option value="" disabled selected>Выберите тип звонка</option>
-          </select>
-        </div>
-        <div>
-          <label for="booking-date">Дата</label>
-          <select id="booking-date" disabled>
-            <option value="" disabled selected>Выберите дату</option>
-          </select>
-        </div>
-        <div>
-          <label for="booking-time">Время начала</label>
-          <select id="booking-time" disabled>
-            <option value="" disabled selected>Выберите время</option>
-          </select>
-        </div>
-      </div>
-      <p id="booking-status" role="status">Загружаем типы звонков…</p>
+      <form id="booking-form" method="post">
+        {% csrf_token %}
+        <fieldset id="booking-fields" class="booking-fields" aria-label="Данные бронирования">
+          <div>
+            <label for="call-type">Тип звонка</label>
+            <select id="call-type" disabled>
+              <option value="" disabled selected>Выберите тип звонка</option>
+            </select>
+          </div>
+          <div>
+            <label for="booking-date">Дата</label>
+            <select id="booking-date" disabled>
+              <option value="" disabled selected>Выберите дату</option>
+            </select>
+          </div>
+          <div>
+            <label for="booking-time">Время начала</label>
+            <select id="booking-time" disabled>
+              <option value="" disabled selected>Выберите время</option>
+            </select>
+          </div>
+          <fieldset id="guest-fields" class="guest-fields" aria-label="Контактные данные" hidden disabled>
+            <p id="booking-summary" class="booking-summary"></p>
+            <div>
+              <label for="guest-name">Имя</label>
+              <input id="guest-name" name="name" autocomplete="name" maxlength="150" required>
+            </div>
+            <div>
+              <label for="guest-email">Email</label>
+              <input id="guest-email" name="email" type="email" autocomplete="email" maxlength="254" required>
+            </div>
+            <button type="submit">Забронировать</button>
+          </fieldset>
+        </fieldset>
+        <p id="booking-status" role="status">Загружаем типы звонков…</p>
+      </form>
+      <section id="booking-confirmation" aria-labelledby="confirmation-heading" hidden>
+        <h2 id="confirmation-heading" tabindex="-1">Бронирование подтверждено</h2>
+        <p id="confirmation-details" class="booking-summary"></p>
+      </section>
       <noscript>Включите JavaScript, чтобы выбрать время звонка.</noscript>
     </main>
   </body>

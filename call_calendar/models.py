@@ -4,13 +4,20 @@ from django.contrib.postgres.fields import (
     RangeBoundary,
     RangeOperators,
 )
-from django.db import models
+from django.db import connection, models
+
+CALL_TYPE_ID_MAX_LENGTH = 64
+GUEST_NAME_MAX_LENGTH = 150
+GUEST_EMAIL_MAX_LENGTH = 254
+BOOKING_OVERLAP_CONSTRAINT = "booking_intervals_do_not_overlap"
 
 
 class Booking(models.Model):
-    call_type_id = models.CharField(max_length=64)
+    call_type_id = models.CharField(max_length=CALL_TYPE_ID_MAX_LENGTH)
     starts_at = models.DateTimeField()
     ends_at = models.DateTimeField()
+    guest_name = models.CharField(max_length=GUEST_NAME_MAX_LENGTH)
+    guest_email = models.EmailField(max_length=GUEST_EMAIL_MAX_LENGTH)
 
     class Meta:
         constraints = [
@@ -19,7 +26,7 @@ class Booking(models.Model):
                 name="booking_starts_before_it_ends",
             ),
             ExclusionConstraint(
-                name="booking_intervals_do_not_overlap",
+                name=BOOKING_OVERLAP_CONSTRAINT,
                 expressions=[
                     (
                         models.Func(
@@ -34,3 +41,23 @@ class Booking(models.Model):
                 ],
             ),
         ]
+
+    @classmethod
+    def create_if_available(
+        cls, *, call_type_id, starts_at, ends_at, guest_name, guest_email
+    ):
+        table = connection.ops.quote_name(cls._meta.db_table)
+        constraint = connection.ops.quote_name(BOOKING_OVERLAP_CONSTRAINT)
+        with connection.cursor() as cursor:
+            # The exclusion constraint arbitrates concurrent inserts on PostgreSQL.
+            cursor.execute(
+                f"""
+                INSERT INTO {table}
+                    (call_type_id, starts_at, ends_at, guest_name, guest_email)
+                VALUES (%s, %s, %s, %s, %s)
+                ON CONFLICT ON CONSTRAINT {constraint} DO NOTHING
+                RETURNING id
+                """,
+                [call_type_id, starts_at, ends_at, guest_name, guest_email],
+            )
+            return cursor.fetchone() is not None

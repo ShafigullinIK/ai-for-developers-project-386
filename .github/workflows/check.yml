@@ -40,6 +40,7 @@ jobs:
         with:
           version: "2026.11.11"
       - run: mise run setup
+      - run: mise exec -- .tools/uv/bin/uv run --locked playwright install-deps chromium
       - run: mise run check
         env:
           CHECK_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
