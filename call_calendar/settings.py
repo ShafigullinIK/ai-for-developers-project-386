@@ -73,8 +73,8 @@ if database_url := os.getenv("DATABASE_URL"):
     DATABASES["default"] = dj_database_url.parse(database_url)
 
 LANGUAGE_CODE = "ru"
-TIME_ZONE = "UTC"
 CALENDAR_TIME_ZONE = "Asia/Almaty"
+TIME_ZONE = CALENDAR_TIME_ZONE
 CALL_TYPES = {
     "short": {
         "name": "Короткий звонок",

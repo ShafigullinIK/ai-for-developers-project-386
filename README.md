@@ -98,7 +98,7 @@ mise run dev
 
 Откройте адрес, который выведет Django. В основной копии по умолчанию это [страница записи](http://127.0.0.1:8000/), в worktree порт задан переменной `DJANGO_PORT`. Страница загружает типы звонков и доступное время через сгенерированный SDK. Для проверки подключения к PostgreSQL используйте `GET /api/health`.
 
-Владелец календаря может создать тип звонка на `/owner/call-types/new/` и открыть предстоящие встречи на `/owner/bookings/`. Встроенная админка Django доступна на `/admin/`.
+Владелец календаря может создать тип звонка на `/owner/call-types/new/` и открыть предстоящие встречи на `/owner/bookings/`. Встроенная админка Django доступна на `/admin/`. [Проверка бронирования организатором](docs/organizer-admin.md).
 
 Для локального прогона запустите PostgreSQL и выполните `mise run check`. Betterleaks проверит локальные коммиты из `origin/main..HEAD`. Перед прогоном обновите `origin/main` командой `git fetch origin`. Отдельная сборка через `mise run build` генерирует OpenAPI в `build/openapi/`, SDK в `frontend/generated/` и браузерный модуль для Django в `build/static/`. Oxfmt исключает `frontend/generated/` из форматирования.
 
