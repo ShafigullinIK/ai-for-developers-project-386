@@ -9,6 +9,13 @@ case "$base" in
     ;;
 esac
 
+# A force-push can leave the previous tip outside the checkout's history.
+if [ "${GITHUB_EVENT_NAME:-}" = push ] &&
+    printf '%s\n' "$base" | grep -Eqx '[0-9a-f]{40}' &&
+    ! git cat-file -e "$base^{commit}" 2>/dev/null; then
+    git fetch --no-tags --no-recurse-submodules --no-write-fetch-head -- origin "$base"
+fi
+
 base=$(git rev-parse --verify --end-of-options "$base^{commit}")
 head=$(git rev-parse --verify --end-of-options "${CHECK_HEAD:-HEAD}^{commit}")
 
