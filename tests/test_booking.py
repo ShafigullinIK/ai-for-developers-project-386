@@ -59,6 +59,43 @@ def test_guest_can_save_a_booking_and_get_confirmation(client, booking_calendar)
 
 
 @pytest.mark.django_db
+def test_booking_preserves_the_configured_id_and_accepts_a_utc_offset(
+    client, booking_calendar, settings
+):
+    call_types = settings.CALL_TYPES
+    settings.CALL_TYPES = {**call_types, " short": call_types["hour"]}
+
+    response = client.post(
+        "/api/bookings",
+        {**BOOKING, "callTypeId": " short", "startsAt": "2026-06-01T09:25:00+05:00"},
+        content_type="application/json",
+    )
+
+    assert response.status_code == 201
+    assert response.json()["callType"]["id"] == " short"
+    assert response.json()["endsAt"] == "2026-06-01T05:25:00Z"
+    assert Booking.objects.get().call_type_id == " short"
+
+
+@pytest.mark.django_db
+def test_an_available_start_can_be_booked_without_rounding(
+    client, booking_calendar, settings
+):
+    settings.CALL_SCHEDULE = {0: [(time(9, 5, microsecond=1), time(11, 5))]}
+    availability = client.get("/api/availability", {"callTypeId": "short"})
+
+    start = availability.json()["days"][0]["startTimes"][0]
+    assert start == "2026-06-01T04:15:00.000001Z"
+    response = client.post(
+        "/api/bookings", {**BOOKING, "startsAt": start}, content_type="application/json"
+    )
+
+    assert response.status_code == 201
+    assert response.json()["startsAt"] == start
+    assert response.json()["endsAt"] == "2026-06-01T04:45:00.000001Z"
+
+
+@pytest.mark.django_db
 @pytest.mark.parametrize(
     ("field", "value"),
     [
@@ -69,6 +106,9 @@ def test_guest_can_save_a_booking_and_get_confirmation(client, booking_calendar)
         ("email", "a" * 64 + "@" + ".".join(["b" * 63] * 3) + ".com"),
         ("callTypeId", "unknown"),
         ("startsAt", "2026-06-01T04:25:00"),
+        ("startsAt", "20260601T042500+0000"),
+        ("startsAt", "2026-06-01T04:25:00.0000001Z"),
+        ("startsAt", "2026-06-01T04:25:00+00:60"),
         ("startsAt", "2026-06-01T04:30:00Z"),  # Outside the ten-minute grid.
         ("startsAt", "2026-06-01T05:45:00Z"),  # The call ends after closing.
         ("startsAt", "2026-06-02T04:25:00Z"),  # The calendar is closed on Tuesday.

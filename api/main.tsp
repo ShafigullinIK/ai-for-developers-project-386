@@ -54,7 +54,7 @@ model UnknownCallType {
 op getAvailability(@query callTypeId: string): Availability | UnknownCallType;
 
 model BookingRequest {
-  callTypeId: string;
+  @maxLength(64) callTypeId: string;
   startsAt: utcDateTime;
   @maxLength(150) name: string;
   @maxLength(254) email: string;
