@@ -79,9 +79,11 @@ def test_parallel_worktrees_fetch_main_and_resume_edits(primary, tmp_path):
     env_file = booking / ".env"
     updated_env = env_file.read_text() + "EXAMPLE_SETTING=keep\n"
     env_file.write_text(updated_env)
+    env_file.chmod(0o400)
     assert open_worktree(primary, 12, "renamed-task") == booking
     assert draft.read_text() == "unfinished edit"
     assert env_file.read_text() == updated_env
+    assert env_file.stat().st_mode & 0o777 == 0o400
 
 
 def test_commit_hook_protects_primary_main_and_detached_head(primary):

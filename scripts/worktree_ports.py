@@ -49,7 +49,7 @@ def _reserve_port(start: int, used: set[int], sockets: ExitStack) -> int:
     raise RuntimeError(f"No free loopback port from {start} to 65535")
 
 
-def prepare_ports(target: Path, worktrees: list[Path]) -> dict[str, int]:
+def prepare_ports(target: Path, worktrees: list[Path]) -> None:
     """Keep existing assignments and record missing ones in the worktree's .env."""
     target = target.resolve()
     path = target / ".env"
@@ -65,8 +65,7 @@ def prepare_ports(target: Path, worktrees: list[Path]) -> dict[str, int]:
     if len(set(ports.values())) != len(ports) or used.intersection(ports.values()):
         raise ValueError(f"{path}: an assigned port is shared with another service")
     if ports.keys() == FIRST_PORT.keys():
-        path.chmod(0o600)
-        return ports
+        return
 
     used.update(ports.values())
     newline = b"\r\n" if b"\r\n" in content else b"\n"
@@ -82,5 +81,6 @@ def prepare_ports(target: Path, worktrees: list[Path]) -> dict[str, int]:
         with tempfile.NamedTemporaryFile(dir=target, delete=False) as tmp:
             sockets.callback(Path(tmp.name).unlink, missing_ok=True)
             tmp.write(content)
+            if path.exists():
+                os.fchmod(tmp.fileno(), path.stat().st_mode & 0o777)
         os.replace(tmp.name, path)
-    return ports
