@@ -47,7 +47,9 @@
 
 ### Проверки проекта
 
-В `mise.toml` зафиксированы версии Python и Node.js, а задача установки закрепляет версию uv. Команда `mise run check` генерирует OpenAPI и SDK, собирает фронтенд, запускает Ruff, Oxlint, проверку типов TypeScript и дымовой тест с `pytest-django`. Тест проверяет, что Django отдаёт страницу с собранным браузерным модулем, а `GET /api/health` отвечает после запроса к PostgreSQL. GitHub Actions запускает ту же команду при каждом `push`.
+Команда `mise run check` генерирует OpenAPI и SDK, собирает фронтенд, запускает Ruff, Oxlint, проверку типов TypeScript и дымовой тест с `pytest-django`. Ruff проверяет форматирование Python, Oxfmt — рукописных файлов TypeScript. Jactionlint проверяет все workflow и требует полные SHA для Actions. Временные исключения для workflow Хекслета указаны в [конфигурации jactionlint](.github/jactionlint.yaml).
+
+GitHub Actions запускает эту команду при каждом `push` и для каждого PR в `main`. Для слияния в `main` нужен PR с успешной проверкой `Project checks`. Для PR Betterleaks сканирует коммиты между целевой веткой и вершиной PR, включая секреты, которые удалили последующим коммитом. При `push` диапазон начинается от прежней вершины ветки, а для новой ветки — от `origin/main`. [Разовый аудит истории](docs/quality-gates-audit.md).
 
 Вместе с функциональностью бронирования добавляются сквозные тесты (E2E) для пути гостя до подтверждения и для случая, когда выбранное время уже заняли.
 
@@ -78,7 +80,7 @@ mise run dev
 
 Откройте [страницу каркаса](http://127.0.0.1:8000/). Она показывает результат вызова `GET /api/health` через сгенерированный SDK. Доступность PostgreSQL означает ответ `200`, ошибка подключения — ответ `503`.
 
-Для локального прогона проверок с запущенной базой используйте `mise run check`. Запускать Django перед проверками не требуется. Отдельная сборка через `mise run build` генерирует OpenAPI в `build/openapi/`, SDK в `frontend/generated/` и браузерный модуль для Django в `build/static/`.
+Для локального прогона запустите PostgreSQL и выполните `mise run check`. Betterleaks проверит локальные коммиты из `origin/main..HEAD`. Перед прогоном обновите `origin/main` командой `git fetch origin`. Отдельная сборка через `mise run build` генерирует OpenAPI в `build/openapi/`, SDK в `frontend/generated/` и браузерный модуль для Django в `build/static/`. Oxfmt исключает `frontend/generated/` из форматирования.
 
 Чтобы остановить локальную базу, выполните `mise daemons stop postgres`.
 

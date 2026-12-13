@@ -4,6 +4,8 @@ min_version = "2026.11.11"
 python = "3.14.3"
 node = "26.13.1"
 "github:mokevnin/heavy" = "0.1.2"
+jactionlint = "2.6.0"
+betterleaks = "1.10.1"
 postgres = { version = "17.12", os = ["macos"] }
 pitchfork = { version = "2.38.0", os = ["macos"] }
 
@@ -47,12 +49,16 @@ run = [
 ]
 
 [tasks.check]
-description = "Build, lint, type-check and run the smoke test"
+description = "Build and run quality gates and project tests"
 depends = ["build"]
 env = { DJANGO_SECRET_KEY = "test-only-django-key" }
 run = [
+  "sh scripts/check-secrets.sh",
+  "jactionlint --shellcheck= --pyflakes=",
   ".tools/uv/bin/uv run --locked ruff check .",
+  ".tools/uv/bin/uv run --locked ruff format --check .",
   "npm run lint",
+  "npm run format:check",
   "npm run typecheck",
   "heavy -- .tools/uv/bin/uv run --locked pytest",
 ]
