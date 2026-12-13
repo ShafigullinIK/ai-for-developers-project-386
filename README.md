@@ -82,7 +82,7 @@ mise run dev
 
 Чтобы остановить локальную базу, выполните `mise daemons stop postgres`.
 
-Если порт `5432` занят, укажите свободный порт в файле `.env` в корне проекта, например `POSTGRES_PORT=55432`. Mise загрузит его для PostgreSQL и задач `dev` и `check`. Если база уже запущена, выполните `mise daemons stop postgres` и `mise daemons start postgres`, чтобы применить новый порт.
+Если порт `5432` занят, задайте свободный порт в текущей оболочке, например `export POSTGRES_PORT=55749`, или в файле `.env` в корне проекта (`POSTGRES_PORT=55749`). Mise использует этот порт для PostgreSQL и задач `dev` и `check`. Если значение задано в обоих местах, mise берёт его из `.env`. Чтобы применить новый порт к уже запущенной базе, выполните `mise daemons restart postgres`.
 
 ---
 

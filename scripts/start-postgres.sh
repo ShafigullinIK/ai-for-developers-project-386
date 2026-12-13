@@ -1,6 +1,7 @@
 #!/bin/sh
 set -eu
 
+port=$1
 storage_dir="$PWD/.postgres"
 data_dir="$storage_dir/data"
 
@@ -29,4 +30,4 @@ if [ ! -d "$data_dir" ]; then
     trap - EXIT HUP INT TERM
 fi
 
-exec postgres -D "$data_dir" -h 127.0.0.1 -p "${POSTGRES_PORT:-5432}" -k '' -c lc_messages=C
+exec postgres -D "$data_dir" -h 127.0.0.1 -p "$port" -k '' -c lc_messages=C

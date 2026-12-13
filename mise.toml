@@ -11,13 +11,14 @@ experimental = true
 
 [env]
 _.file = ".env"
+_.path = "scripts/bin"
 
 [daemons.postgres]
 # Read the current .env without carrying over values from the supervisor's first start.
 mise = false
 run = """
 exec env -u POSTGRES_DB -u POSTGRES_USER -u POSTGRES_PASSWORD -u POSTGRES_PORT \
-  mise exec -- sh scripts/start-postgres.sh
+  mise exec -- sh scripts/start-postgres.sh "${POSTGRES_PORT:-5432}"
 """
 ready_output = { pattern = "database system is ready to accept connections", timeout = "60s" }
 stop_signal = "SIGINT"
