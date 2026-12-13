@@ -1,7 +1,9 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from django.contrib.auth.models import Permission
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from pytest_django.asserts import assertContains, assertNotContains
 
@@ -101,3 +103,48 @@ def test_organizer_can_open_a_booking_but_cannot_add_change_or_delete_it(
         client.post(detail_url, {"guest_name": "Изменённый гость"}).status_code == 403
     )
     assert client.get(delete_url).status_code == 403
+
+
+@pytest.mark.django_db
+def test_organizer_sees_call_type_names_without_a_query_per_booking(
+    client, organizer, django_assert_max_num_queries
+):
+    for identifier, name in [
+        ("consultation", "Консультация"),
+        ("short", "Устаревшее название"),
+    ]:
+        CallType.objects.create(
+            identifier=identifier,
+            name=name,
+            description="Описание звонка.",
+            duration_minutes=30,
+        )
+
+    first_start = datetime(2026, 6, 2, 5, tzinfo=UTC)
+    bookings = [
+        Booking(
+            call_type_id=identifier,
+            starts_at=first_start + timedelta(minutes=30 * position),
+            ends_at=first_start + timedelta(minutes=30 * (position + 1)),
+            guest_name="Гость",
+            guest_email="guest@example.com",
+        )
+        for position, identifier in enumerate(
+            ["consultation", "short", "removed-type"] + ["consultation"] * 8
+        )
+    ]
+    Booking.objects.bulk_create(bookings[:3])
+    client.force_login(organizer)
+    url = reverse("admin:call_calendar_booking_changelist")
+
+    with CaptureQueriesContext(connection) as baseline:
+        assertContains(client.get(url), "Консультация", count=1)
+
+    Booking.objects.bulk_create(bookings[3:])
+    with django_assert_max_num_queries(len(baseline)):
+        response = client.get(url)
+
+    assertContains(response, "Консультация", count=9)
+    assertContains(response, "Короткий звонок", count=1)
+    assertContains(response, "removed-type", count=1)
+    assertNotContains(response, "Устаревшее название")

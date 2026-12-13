@@ -1,8 +1,9 @@
 from django.conf import settings
 from django.contrib import admin
+from django.db.models import OuterRef, Subquery
 
-from .catalog import find_call_type
-from .models import Booking
+from .catalog import valid_call_type_identifier
+from .models import Booking, CallType
 
 
 @admin.register(Booking)
@@ -28,12 +29,26 @@ class BookingAdmin(admin.ModelAdmin):
         "guest_email",
     )
 
+    def get_queryset(self, request):
+        stored_type = CallType.objects.filter(identifier=OuterRef("call_type_id"))
+        return (
+            super()
+            .get_queryset(request)
+            .annotate(stored_call_type_name=Subquery(stored_type.values("name")[:1]))
+        )
+
     @admin.display(description="Тип звонка")
     def call_type_name(self, booking):
         if booking is None:
             return None
-        call_type = find_call_type(booking.call_type_id)
-        return call_type["name"] if call_type else booking.call_type_id
+        identifier = booking.call_type_id
+        configured = settings.CALL_TYPES.get(identifier)
+        if configured is not None:
+            return configured["name"]
+        stored_name = getattr(booking, "stored_call_type_name", None)
+        if stored_name is not None and valid_call_type_identifier(identifier):
+            return stored_name
+        return identifier
 
     def changelist_view(self, request, extra_context=None):
         context = {
