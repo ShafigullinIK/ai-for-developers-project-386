@@ -28,9 +28,11 @@ jobs:
         run: |
           image="ghcr.io/${GITHUB_REPOSITORY,,}:$GITHUB_SHA"
           printf 'IMAGE=%s\n' "$image" >> "$GITHUB_ENV"
-          docker build --platform linux/amd64 --tag "$image" \
+          docker build --platform linux/amd64 --provenance=false --tag "$image" \
+            --metadata-file "$RUNNER_TEMP/container-build.json" \
             --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
             --label "org.opencontainers.image.revision=$GITHUB_SHA" .
+          jq -c '."containerimage.descriptor" | {mediaType, digest}' "$RUNNER_TEMP/container-build.json"
       - name: Check the image over HTTP without external PostgreSQL
         env:
           PORT: "18080"
