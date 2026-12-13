@@ -1,5 +1,6 @@
 /.venv/
 /.tools/
+/.postgres/
 /node_modules/
 /build/
 /frontend/generated/
