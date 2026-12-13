@@ -28,8 +28,10 @@ export function registerCalendarChangelog() {
     const changelog = new DefaultChangelogNotes({ mainTemplate: calendarNotesTemplate });
     return {
       buildNotes(commits, options) {
-        // Breaking changes are already listed in the notes section.
-        const entries = commits.map((commit) => commit.breaking ? { ...commit, type: "" } : commit);
+        // The template skips the unnamed commit group. Its breaking changes stay in the notes.
+        const entries = commits.map((commit) =>
+          commit.breaking ? { ...commit, type: "" } : commit,
+        );
         return changelog.buildNotes(entries, options);
       },
     };
