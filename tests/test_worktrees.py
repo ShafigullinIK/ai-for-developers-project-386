@@ -1,3 +1,4 @@
+import json
 import os
 import shutil
 import subprocess
@@ -21,7 +22,8 @@ def primary(tmp_path, monkeypatch):
     for key in tuple(os.environ):
         if key.startswith("GIT_"):
             monkeypatch.delenv(key)
-    monkeypatch.setenv("CALL_CALENDAR_WORKTREES_DIR", str(tmp_path / "worktrees"))
+    monkeypatch.delenv("CALL_CALENDAR_WORKTREES_DIR", raising=False)
+    monkeypatch.setenv("CODEX_HOME", str(tmp_path / ".codex"))
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(tmp_path / "gitconfig"))
     monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
     run(tmp_path, "git", "config", "--global", "user.name", "Calendar Test")
@@ -54,7 +56,7 @@ def service_ports(tree):
     return [int(values[key]) for key in ("POSTGRES_PORT", "DJANGO_PORT")]
 
 
-def test_parallel_worktrees_fetch_main_and_resume_edits(primary, tmp_path):
+def test_parallel_worktrees_open_under_primary_at_latest_main(primary, tmp_path):
     upstream = tmp_path / "upstream"
     run(tmp_path, "git", "clone", tmp_path / "calendar.git", upstream)
     run(upstream, "git", "commit", "--allow-empty", "-m", "fix: advance main")
@@ -68,12 +70,21 @@ def test_parallel_worktrees_fetch_main_and_resume_edits(primary, tmp_path):
         booking, confirmation = first.result(), second.result()
 
     assert duplicate.result() == booking
-    assert booking != confirmation
+    assert booking == primary / ".worktrees" / "issue-12-booking"
+    assert confirmation == primary / ".worktrees" / "issue-13-confirmation"
     assert len(set(service_ports(booking) + service_ports(confirmation))) == 4
     for tree in (booking, confirmation):
         assert run(tree, "git", "rev-parse", "HEAD").stdout == latest
     assert run(primary, "git", "status", "--porcelain").stdout == ""
 
+
+def test_registered_external_worktree_resumes_edits(primary, tmp_path, monkeypatch):
+    external = tmp_path / "external"
+    monkeypatch.setenv("CALL_CALENDAR_WORKTREES_DIR", str(external))
+    booking = open_worktree(primary, 12, "booking")
+    assert booking == external / "issue-12-booking" / "calendar"
+
+    monkeypatch.delenv("CALL_CALENDAR_WORKTREES_DIR")
     draft = booking / "draft.txt"
     draft.write_text("unfinished edit")
     env_file = booking / ".env"
@@ -84,6 +95,38 @@ def test_parallel_worktrees_fetch_main_and_resume_edits(primary, tmp_path):
     assert draft.read_text() == "unfinished edit"
     assert env_file.read_text() == updated_env
     assert env_file.stat().st_mode & 0o777 == 0o400
+
+    confirmation = open_worktree(booking, 13, "confirmation")
+    assert confirmation == primary / ".worktrees" / "issue-13-confirmation"
+    assert len(set(service_ports(booking) + service_ports(confirmation))) == 4
+    assert run(primary, "git", "status", "--porcelain").stdout == ""
+
+
+def test_mise_loads_only_the_nested_worktree_config(tmp_path):
+    primary = tmp_path / "calendar"
+    checkout = primary / ".worktrees" / "issue-12-booking"
+    checkout.mkdir(parents=True)
+    (primary / "mise.toml").write_text('[env]\nPRIMARY_SETTING = "primary"\n')
+    (checkout / "mise.toml").write_text('[env]\nWORKTREE_SETTING = "worktree"\n')
+    shutil.copy2(PROJECT / ".worktrees" / ".miserc.toml", checkout.parent)
+
+    result = subprocess.run(
+        ["mise", "env", "--json"],
+        cwd=checkout,
+        env={
+            "HOME": str(tmp_path),
+            "PATH": os.environ["PATH"],
+            "MISE_TRUSTED_CONFIG_PATHS": str(primary),
+            "MISE_OFFLINE": "1",
+        },
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    settings = json.loads(result.stdout)
+    assert settings["WORKTREE_SETTING"] == "worktree"
+    assert "PRIMARY_SETTING" not in settings
 
 
 def test_commit_hook_protects_primary_main_and_detached_head(primary):
