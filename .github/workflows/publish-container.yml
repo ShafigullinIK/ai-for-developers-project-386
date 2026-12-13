@@ -4,7 +4,6 @@ on:
   workflow_dispatch:
   push:
     branches: [codex/issue-32-public-submission]
-    paths: [.github/workflows/publish-container.yml]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.sha }}
