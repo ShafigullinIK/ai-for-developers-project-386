@@ -1,0 +1,9 @@
+/.venv/
+/.tools/
+/node_modules/
+/build/
+/frontend/generated/
+__pycache__/
+/.pytest_cache/
+/.ruff_cache/
+/.env

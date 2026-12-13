@@ -1,0 +1,40 @@
+[tools]
+python = "3.14.3"
+node = "26.13.1"
+
+[tasks.setup]
+description = "Install dependencies from the lockfiles"
+run = [
+  "python -m venv .tools/uv",
+  ".tools/uv/bin/python -m pip --disable-pip-version-check install uv==0.13.13",
+  ".tools/uv/bin/uv sync --locked",
+  "npm ci",
+]
+
+[tasks."db:start"]
+description = "Start the local PostgreSQL service"
+run = "docker compose up -d --wait postgres"
+
+[tasks.build]
+description = "Generate the SDK and build browser assets"
+run = "npm run build"
+
+[tasks.dev]
+description = "Migrate the local database and start Django"
+depends = ["build"]
+env = { DJANGO_DEBUG = "1" }
+run = [
+  ".tools/uv/bin/uv run --locked python manage.py migrate --noinput",
+  ".tools/uv/bin/uv run --locked python manage.py runserver",
+]
+
+[tasks.check]
+description = "Build, lint, type-check and run the smoke test"
+depends = ["build"]
+env = { DJANGO_SECRET_KEY = "test-only-django-key" }
+run = [
+  ".tools/uv/bin/uv run --locked ruff check .",
+  "npm run lint",
+  "npm run typecheck",
+  ".tools/uv/bin/uv run --locked pytest",
+]

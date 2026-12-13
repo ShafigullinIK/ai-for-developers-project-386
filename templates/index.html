@@ -1,0 +1,16 @@
+{% load static %}
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Календарь звонков</title>
+    <script type="module" src="{% static 'frontend/app.js' %}"></script>
+  </head>
+  <body>
+    <main>
+      <h1>Календарь звонков</h1>
+      <p>Статус API — <output id="api-health">Проверяем…</output></p>
+    </main>
+  </body>
+</html>
