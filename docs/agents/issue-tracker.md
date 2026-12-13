@@ -17,6 +17,12 @@
 
 Используй [проектные метки](triage-labels.md). Навыки `to-spec` и `to-tickets` публикуют согласованные материалы в GitHub Issues. Подзадачи и блокировки связывай средствами GitHub. Если связь недоступна, укажи номера в описании. Навык `triage` применяй к входящим задачам, которые ещё требуют уточнения.
 
+## Wayfinding operations
+
+Открывай карту и её дочерние задачи по [инструкциям для GitHub](../../.agents/skills/setup-matt-pocock-skills/issue-tracker-github.md#wayfinding-operations). Для команд из инструкции действуют правила выбора репозитория в начале этого документа.
+
+Перед созданием карты проверь наличие метки `wayfinder:map` и меток нужных типов задач `wayfinder:research`, `wayfinder:prototype`, `wayfinder:grilling` и `wayfinder:task`. Создай недостающие метки, которые нужны для этой карты и её задач.
+
 ## Pull requests as a triage surface
 
 **PRs as a request surface: no.**
