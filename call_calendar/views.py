@@ -92,18 +92,17 @@ def create_booking(request):
         errors["email"] = "Введите корректный email."
     if len(email) > GUEST_EMAIL_MAX_LENGTH:
         errors["email"] = f"Введите email длиной до {GUEST_EMAIL_MAX_LENGTH} символов."
+    now = timezone.now()
+    if starts_at is not None and starts_at <= now:
+        expired_start = {
+            "code": "start_in_past",
+            "message": "Это время уже прошло. Выберите другое.",
+        }
+        if errors:
+            expired_start["errors"] = errors
+        return JsonResponse(expired_start, status=400)
     if errors:
         return invalid_fields(errors)
-
-    now = timezone.now()
-    if starts_at <= now:
-        return JsonResponse(
-            {
-                "code": "start_in_past",
-                "message": "Это время уже прошло. Выберите другое.",
-            },
-            status=400,
-        )
 
     duration = timedelta(minutes=call_type["duration_minutes"])
     if not is_scheduled_start(starts_at, duration, now):

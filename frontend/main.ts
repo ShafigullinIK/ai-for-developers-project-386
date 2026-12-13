@@ -14,6 +14,7 @@ async function enableBooking(form: HTMLFormElement): Promise<void> {
   const guestFields = form.querySelector<HTMLFieldSetElement>("#guest-fields");
   const summary = form.querySelector<HTMLElement>("#booking-summary");
   const status = form.querySelector<HTMLElement>("#booking-status");
+  const retryAvailability = form.querySelector<HTMLButtonElement>("#retry-availability");
   const calendarZone = document.querySelector<HTMLElement>("#calendar-zone");
   const confirmation = document.querySelector<HTMLElement>("#booking-confirmation");
   const confirmationHeading = document.querySelector<HTMLElement>("#confirmation-heading");
@@ -27,6 +28,7 @@ async function enableBooking(form: HTMLFormElement): Promise<void> {
     !guestFields ||
     !summary ||
     !status ||
+    !retryAvailability ||
     !calendarZone ||
     !confirmation ||
     !confirmationHeading ||
@@ -64,7 +66,7 @@ async function enableBooking(form: HTMLFormElement): Promise<void> {
     let days: AvailabilityDay[] = [];
     let availabilityRequest: AbortController | undefined;
 
-    date.addEventListener("change", () => {
+    const updateStartTimes = () => {
       const times = days.find((day) => day.date === date.value)?.startTimes ?? [];
       const labels = times.map((instant) => timeFormatter.format(new Date(instant)));
       updateOptions(
@@ -77,6 +79,10 @@ async function enableBooking(form: HTMLFormElement): Promise<void> {
         }),
       );
       guestFields.hidden = guestFields.disabled = true;
+    };
+
+    date.addEventListener("change", () => {
+      updateStartTimes();
       status.textContent = "";
     });
 
@@ -96,7 +102,8 @@ async function enableBooking(form: HTMLFormElement): Promise<void> {
       status.textContent = "";
     });
 
-    callType.addEventListener("change", async () => {
+    const loadAvailability = async (preferredDate = "", bookingError = "") => {
+      retryAvailability.hidden = true;
       availabilityRequest?.abort();
       const request = new AbortController();
       availabilityRequest = request;
@@ -104,12 +111,13 @@ async function enableBooking(form: HTMLFormElement): Promise<void> {
       updateOptions(date, []);
       updateOptions(startTime, []);
       guestFields.hidden = guestFields.disabled = true;
-      status.textContent = "Проверяем доступное время…";
+      status.textContent = bookingError || "Проверяем доступное время…";
 
       try {
         const { data: availability } = await getAvailability({
           ...requestOptions,
           query: { callTypeId: callType.value },
+          cache: "no-store",
           signal: request.signal,
         });
         if (request.signal.aborted) {
@@ -120,14 +128,23 @@ async function enableBooking(form: HTMLFormElement): Promise<void> {
           date,
           days.map((day) => new Option(dateFormatter.format(new Date(day.date)), day.date)),
         );
-        status.textContent = days.length ? "" : "На весь период записи свободного времени нет.";
+        if (days.some((day) => day.date === preferredDate)) {
+          date.value = preferredDate;
+          updateStartTimes();
+        }
+        status.textContent = days.length
+          ? bookingError
+          : `${bookingError} На весь период записи свободного времени нет.`.trim();
       } catch {
         if (!request.signal.aborted) {
-          callType.value = "";
-          status.textContent = "Не удалось загрузить доступное время. Выберите тип звонка ещё раз.";
+          status.textContent = `${bookingError} Не удалось загрузить доступное время.`.trim();
+          retryAvailability.onclick = () => void loadAvailability(preferredDate, bookingError);
+          retryAvailability.hidden = false;
         }
       }
-    });
+    };
+
+    callType.addEventListener("change", () => void loadAvailability());
 
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
@@ -140,7 +157,11 @@ async function enableBooking(form: HTMLFormElement): Promise<void> {
       status.textContent = "Сохраняем бронирование…";
 
       try {
-        const { data: saved, error } = await createBooking({
+        const {
+          data: saved,
+          error,
+          response,
+        } = await createBooking({
           baseUrl,
           headers: { "X-CSRFToken": String(fields.get("csrfmiddlewaretoken") ?? "") },
           body: {
@@ -173,6 +194,11 @@ async function enableBooking(form: HTMLFormElement): Promise<void> {
         }
 
         if (error && typeof error === "object" && typeof error.message === "string") {
+          const startInPast = "code" in error && error.code === "start_in_past";
+          if (response?.status === 409 || startInPast) {
+            await loadAvailability(date.value, error.message);
+            return;
+          }
           const fieldErrors = "errors" in error ? Object.values(error.errors ?? {}) : [];
           status.textContent = fieldErrors.join(" ") || error.message;
         } else {
