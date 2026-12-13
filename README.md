@@ -70,6 +70,8 @@ mise daemons start postgres
 
 При первом старте PostgreSQL создаёт пустую базу `call_calendar` с одноимённым пользователем. При необходимости задайте `POSTGRES_DB`, `POSTGRES_USER` и `POSTGRES_PASSWORD` в `.env` до первого запуска. Команда `mise daemons start postgres` ждёт готовности базы. Данные хранятся в `.postgres/data/` внутри клона и сохраняются при остановке.
 
+Для разработки отдельных задач используйте [рабочие копии Git](docs/agents/worktrees.md). Команда `mise run worktree:open` подбирает каждой задаче порты PostgreSQL и Django. Установка подключает локальный Git-хук, который разрешает `git commit` в именованных ветках связанных worktree.
+
 ## Использование
 
 ```bash
@@ -78,7 +80,7 @@ mise run dev
 
 При запущенном PostgreSQL `mise run dev` применяет миграции и запускает Django.
 
-Откройте [страницу каркаса](http://127.0.0.1:8000/). Она показывает результат вызова `GET /api/health` через сгенерированный SDK. Доступность PostgreSQL означает ответ `200`, ошибка подключения — ответ `503`.
+Откройте адрес, который выведет Django. В основной копии по умолчанию это [страница каркаса](http://127.0.0.1:8000/), в worktree порт задан переменной `DJANGO_PORT`. Страница показывает результат вызова `GET /api/health` через сгенерированный SDK. Доступность PostgreSQL означает ответ `200`, ошибка подключения — ответ `503`.
 
 Для локального прогона запустите PostgreSQL и выполните `mise run check`. Betterleaks проверит локальные коммиты из `origin/main..HEAD`. Перед прогоном обновите `origin/main` командой `git fetch origin`. Отдельная сборка через `mise run build` генерирует OpenAPI в `build/openapi/`, SDK в `frontend/generated/` и браузерный модуль для Django в `build/static/`. Oxfmt исключает `frontend/generated/` из форматирования.
 
