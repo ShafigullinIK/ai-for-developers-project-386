@@ -9,15 +9,24 @@ from django.db import OperationalError, connection
 from django.http import JsonResponse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_GET, require_POST
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from .availability import available_days, is_scheduled_start
+from .availability import (
+    available_days,
+    is_scheduled_start,
+    longest_schedule_interval_minutes,
+)
 from .models import (
+    CALL_TYPE_DESCRIPTION_MAX_LENGTH,
     CALL_TYPE_ID_MAX_LENGTH,
+    CALL_TYPE_NAME_MAX_LENGTH,
     GUEST_EMAIL_MAX_LENGTH,
     GUEST_NAME_MAX_LENGTH,
     Booking,
+    CallType,
 )
+
+CALL_TYPE_IDENTIFIER = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 
 # Allow fractional seconds only when they are exactly representable in PostgreSQL.
 RFC3339_DATE_TIME = re.compile(
@@ -37,25 +46,118 @@ def health(request):
     return JsonResponse({"status": "ok"})
 
 
-@require_GET
+@require_http_methods(["GET", "POST"])
+@never_cache
 def call_types(request):
+    if request.method == "POST":
+        return create_call_type(request)
+
     return JsonResponse(
         {
             "timeZone": settings.CALENDAR_TIME_ZONE,
             "callTypes": [
-                {
-                    **call_type_details(call_type_id, call_type),
-                    "description": call_type.get("description", ""),
-                }
-                for call_type_id, call_type in settings.CALL_TYPES.items()
+                catalog_call_type(identifier, call_type)
+                for identifier, call_type in call_type_catalog().items()
             ],
         }
     )
 
 
+def create_call_type(request):
+    try:
+        payload = json.loads(request.body)
+    except ValueError:
+        payload = None
+    if not isinstance(payload, dict):
+        return JsonResponse({"message": "Отправьте данные типа звонка."}, status=400)
+
+    identifier = text_field(payload, "id")
+    name = text_field(payload, "name").strip()
+    description = text_field(payload, "description").strip()
+    duration_minutes = payload.get("durationMinutes")
+
+    errors = {}
+    if not valid_call_type_identifier(identifier):
+        errors["id"] = (
+            f"Введите от 1 до {CALL_TYPE_ID_MAX_LENGTH} строчных латинских букв и цифр "
+            "с одиночными дефисами между группами."
+        )
+    if not 1 <= len(name) <= CALL_TYPE_NAME_MAX_LENGTH:
+        errors["name"] = (
+            f"Введите название длиной до {CALL_TYPE_NAME_MAX_LENGTH} символов."
+        )
+    if not 1 <= len(description) <= CALL_TYPE_DESCRIPTION_MAX_LENGTH:
+        errors["description"] = (
+            f"Введите описание длиной до {CALL_TYPE_DESCRIPTION_MAX_LENGTH} символов."
+        )
+    if type(duration_minutes) is not int or duration_minutes < 1:
+        errors["durationMinutes"] = "Введите целое число минут от 1."
+    elif duration_minutes > longest_schedule_interval_minutes():
+        errors["durationMinutes"] = "Звонок такой длительности не помещается в график."
+    if errors:
+        return JsonResponse(
+            {"message": "Проверьте данные типа звонка.", "errors": errors}, status=400
+        )
+
+    details = {
+        "name": name,
+        "description": description,
+        "duration_minutes": duration_minutes,
+    }
+    created = False
+    if identifier not in settings.CALL_TYPES:
+        _, created = CallType.objects.get_or_create(
+            identifier=identifier, defaults=details
+        )
+    if not created:
+        message = "Этот идентификатор уже занят"
+        return JsonResponse({"message": message, "errors": {"id": message}}, status=409)
+    return JsonResponse(catalog_call_type(identifier, details), status=201)
+
+
+def call_type_catalog():
+    configured = settings.CALL_TYPES
+    stored = (
+        CallType.objects.exclude(identifier__in=configured)
+        .order_by("pk")
+        .values("identifier", "name", "description", "duration_minutes")
+    )
+    return {
+        **configured,
+        **{call_type["identifier"]: call_type for call_type in stored},
+    }
+
+
+def find_call_type(identifier):
+    configured = settings.CALL_TYPES.get(identifier)
+    if configured is not None or not valid_call_type_identifier(identifier):
+        return configured
+
+    return (
+        CallType.objects.filter(identifier=identifier)
+        .values("name", "duration_minutes")
+        .first()
+    )
+
+
+def valid_call_type_identifier(identifier):
+    return (
+        isinstance(identifier, str)
+        and len(identifier) <= CALL_TYPE_ID_MAX_LENGTH
+        and CALL_TYPE_IDENTIFIER.fullmatch(identifier) is not None
+    )
+
+
+def catalog_call_type(identifier, call_type):
+    return {
+        **call_type_details(identifier, call_type),
+        "description": call_type.get("description", ""),
+    }
+
+
 @require_GET
 def availability(request):
-    call_type = settings.CALL_TYPES.get(request.GET.get("callTypeId"))
+    call_type = find_call_type(request.GET.get("callTypeId"))
     if call_type is None:
         return JsonResponse({"message": "Неизвестный тип звонка."}, status=404)
 
@@ -78,7 +180,7 @@ def create_booking(request):
         )
 
     call_type_id = text_field(payload, "callTypeId")
-    call_type = settings.CALL_TYPES.get(call_type_id)
+    call_type = find_call_type(call_type_id)
     starts_at = parse_start(text_field(payload, "startsAt"))
     name = text_field(payload, "name").strip()
     email = text_field(payload, "email").strip()
@@ -182,10 +284,9 @@ def utc_timestamp(value):
 @require_GET
 @never_cache
 def upcoming_bookings(request):
-    catalog = settings.CALL_TYPES
-    upcoming = Booking.objects.filter(starts_at__gte=timezone.now()).order_by(
-        "starts_at"
-    )
+    now = timezone.now()
+    catalog = call_type_catalog()
+    upcoming = Booking.objects.filter(starts_at__gte=now).order_by("starts_at")
     bookings = []
     for booking in upcoming:
         bookings.append(

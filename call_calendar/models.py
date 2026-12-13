@@ -7,9 +7,18 @@ from django.contrib.postgres.fields import (
 from django.db import connection, models
 
 CALL_TYPE_ID_MAX_LENGTH = 64
+CALL_TYPE_NAME_MAX_LENGTH = 150
+CALL_TYPE_DESCRIPTION_MAX_LENGTH = 1000
 GUEST_NAME_MAX_LENGTH = 150
 GUEST_EMAIL_MAX_LENGTH = 254
 BOOKING_OVERLAP_CONSTRAINT = "booking_intervals_do_not_overlap"
+
+
+class CallType(models.Model):
+    identifier = models.CharField(max_length=CALL_TYPE_ID_MAX_LENGTH, unique=True)
+    name = models.CharField(max_length=CALL_TYPE_NAME_MAX_LENGTH)
+    description = models.CharField(max_length=CALL_TYPE_DESCRIPTION_MAX_LENGTH)
+    duration_minutes = models.PositiveIntegerField()
 
 
 class Booking(models.Model):
