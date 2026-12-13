@@ -1,1 +1,0 @@
-const qualityGateProbe={valid:true}
