@@ -1,6 +1,21 @@
+min_version = "2026.11.11"
+
 [tools]
 python = "3.14.3"
 node = "26.13.1"
+postgres = { version = "17.12", os = ["macos"] }
+pitchfork = { version = "2.38.0", os = ["macos"] }
+
+[settings]
+experimental = true
+
+[env]
+_.file = ".env"
+
+[daemons.postgres]
+run = "exec sh scripts/start-postgres.sh"
+ready_output = { pattern = "database system is ready to accept connections", timeout = "60s" }
+stop_signal = "SIGINT"
 
 [tasks.setup]
 description = "Install dependencies from the lockfiles"
@@ -10,10 +25,6 @@ run = [
   ".tools/uv/bin/uv sync --locked",
   "npm ci",
 ]
-
-[tasks."db:start"]
-description = "Start the local PostgreSQL service"
-run = "docker compose up -d --wait postgres"
 
 [tasks.build]
 description = "Generate the SDK and build browser assets"

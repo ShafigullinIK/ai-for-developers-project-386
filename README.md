@@ -43,7 +43,7 @@
 - **Интерфейс — шаблоны Django, TypeScript и Vite.** Django формирует HTML-страницу, Vite собирает браузерный код. При выборе типа звонка или даты TypeScript-модуль запрашивает доступное время через сгенерированный SDK.
 - **База данных — PostgreSQL.** Ограничение в схеме базы запрещает пересечение интервалов бронирований, в том числе при одновременных запросах.
 - **Контракт HTTP API и SDK — TypeSpec и OpenAPI.** Операции, запросы и ответы описываются в TypeSpec до реализации. Из этого описания формируется OpenAPI-спецификация, по которой `@hey-api/openapi-ts` генерирует SDK для браузера.
-- **Запуск и развёртывание — Docker.** Docker Compose поднимает PostgreSQL локально. Docker-образ приложения запланирован для этапа развёртывания.
+- **Локальный запуск — mise.** На macOS mise устанавливает нативный PostgreSQL и управляет им через pitchfork. В GitHub Actions PostgreSQL запускается в сервисном контейнере. Docker-образ приложения запланирован для этапа развёртывания.
 
 ### Проверки проекта
 
@@ -53,7 +53,7 @@
 
 ## Установка
 
-Для локального запуска нужны mise и Docker с Docker Compose. Запустите Docker перед запуском PostgreSQL.
+Для локального запуска на macOS с Apple Silicon нужны Git и mise версии 2026.11.11 или новее. 2026.11.11 — минимальная проверенная версия. Docker Desktop можно оставить выключенным.
 
 ```bash
 git clone https://github.com/ShafigullinIK/ai-for-developers-project-386.git
@@ -61,10 +61,12 @@ cd ai-for-developers-project-386
 mise trust
 mise install
 mise run setup
-mise run db:start
+mise daemons start postgres
 ```
 
-`mise run setup` устанавливает uv в каталог `.tools/uv/` и восстанавливает зависимости по `uv.lock` и `package-lock.json`. Если порт PostgreSQL занят, задайте свободный порт через `POSTGRES_PORT` перед запуском базы и Django.
+`mise install` устанавливает PostgreSQL 17.12 и pitchfork вместе с Python и Node.js. `mise run setup` устанавливает uv в каталог `.tools/uv/` и восстанавливает зависимости по `uv.lock` и `package-lock.json`.
+
+При первом старте PostgreSQL создаёт пустую базу `call_calendar`. Команда `mise daemons start postgres` ждёт готовности базы. Данные хранятся в `.postgres/data/` внутри клона и сохраняются при остановке.
 
 ## Использование
 
@@ -72,11 +74,15 @@ mise run db:start
 mise run dev
 ```
 
+При запущенном PostgreSQL `mise run dev` применяет миграции и запускает Django.
+
 Откройте [страницу каркаса](http://127.0.0.1:8000/). Она показывает результат вызова `GET /api/health` через сгенерированный SDK. Доступность PostgreSQL означает ответ `200`, ошибка подключения — ответ `503`.
 
-Для локального прогона проверок с запущенной базой используйте `mise run check`. Отдельная сборка через `mise run build` генерирует OpenAPI в `build/openapi/`, SDK в `frontend/generated/` и браузерный модуль для Django в `build/static/`.
+Для локального прогона проверок с запущенной базой используйте `mise run check`. Запускать Django перед проверками не требуется. Отдельная сборка через `mise run build` генерирует OpenAPI в `build/openapi/`, SDK в `frontend/generated/` и браузерный модуль для Django в `build/static/`.
 
-Чтобы остановить локальную базу, выполните `docker compose stop postgres`.
+Чтобы остановить локальную базу, выполните `mise daemons stop postgres`.
+
+Если порт `5432` занят, укажите свободный порт в файле `.env` в корне проекта, например `POSTGRES_PORT=55432`. Mise загрузит его для PostgreSQL и задач `dev` и `check`. Если база уже запущена, выполните `mise daemons stop postgres` и `mise daemons start postgres`, чтобы применить новый порт.
 
 ---
 
