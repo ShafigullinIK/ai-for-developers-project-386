@@ -66,7 +66,7 @@ mise daemons start postgres
 
 `mise install` устанавливает PostgreSQL 17.12 и pitchfork вместе с Python и Node.js. `mise run setup` устанавливает uv в каталог `.tools/uv/` и восстанавливает зависимости по `uv.lock` и `package-lock.json`.
 
-При первом старте PostgreSQL создаёт пустую базу `call_calendar`. Команда `mise daemons start postgres` ждёт готовности базы. Данные хранятся в `.postgres/data/` внутри клона и сохраняются при остановке.
+При первом старте PostgreSQL создаёт пустую базу `call_calendar` с одноимённым пользователем. При необходимости задайте `POSTGRES_DB`, `POSTGRES_USER` и `POSTGRES_PASSWORD` в `.env` до первого запуска. Команда `mise daemons start postgres` ждёт готовности базы. Данные хранятся в `.postgres/data/` внутри клона и сохраняются при остановке.
 
 ## Использование
 

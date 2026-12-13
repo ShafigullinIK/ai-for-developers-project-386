@@ -5,14 +5,25 @@ storage_dir="$PWD/.postgres"
 data_dir="$storage_dir/data"
 
 if [ ! -d "$data_dir" ]; then
+    database=${POSTGRES_DB:-call_calendar}
+    username=${POSTGRES_USER:-call_calendar}
+    password=${POSTGRES_PASSWORD:-call_calendar}
+
     mkdir -p "$storage_dir"
     pending_dir=$(mktemp -d "$storage_dir/init.XXXXXX")
     trap 'rm -rf "$pending_dir"' EXIT
     trap 'exit 1' HUP INT TERM
 
-    printf '%s\n' call_calendar | initdb -D "$pending_dir" \
-        --username=call_calendar --encoding=UTF8 --auth=scram-sha-256 --pwfile=/dev/stdin
-    printf '%s\n' 'CREATE DATABASE call_calendar;' | postgres --single -D "$pending_dir" postgres
+    printf '%s\n' "$password" | initdb -D "$pending_dir" \
+        --username="$username" --encoding=UTF8 --auth=scram-sha-256 --pwfile=/dev/stdin
+    case "$database" in
+        postgres|template0|template1) ;;
+        *)
+            database_identifier=$(printf '%s' "$database" | sed 's/"/""/g')
+            printf 'CREATE DATABASE "%s";\n' "$database_identifier" \
+                | postgres --single -j -D "$pending_dir" -c exit_on_error=on postgres
+            ;;
+    esac
     mv "$pending_dir" "$data_dir"
 
     trap - EXIT HUP INT TERM
