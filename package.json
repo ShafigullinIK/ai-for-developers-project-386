@@ -5,7 +5,7 @@
   "scripts": {
     "generate": "heavy -- tsp compile api && heavy -- openapi-ts",
     "build": "npm run generate && heavy -- vite build",
-    "lint": "oxlint frontend/main.ts openapi-ts.config.ts vite.config.ts",
+    "lint": "oxlint frontend/*.ts openapi-ts.config.ts vite.config.ts",
     "format:check": "oxfmt --check \"**/*.{ts,tsx,mts,cts}\"",
     "typecheck": "heavy -- tsc --noEmit"
   },

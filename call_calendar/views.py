@@ -8,6 +8,7 @@ from django.core.validators import validate_email
 from django.db import OperationalError, connection
 from django.http import JsonResponse
 from django.utils import timezone
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST
 
 from .availability import available_days, is_scheduled_start
@@ -173,3 +174,28 @@ def parse_start(value):
 
 def utc_timestamp(value):
     return value.isoformat().removesuffix("+00:00") + "Z"
+
+
+@require_GET
+@never_cache
+def upcoming_bookings(request):
+    catalog = settings.CALL_TYPES
+    upcoming = Booking.objects.filter(starts_at__gte=timezone.now()).order_by(
+        "starts_at"
+    )
+    bookings = []
+    for booking in upcoming:
+        bookings.append(
+            {
+                "startsAt": utc_timestamp(booking.starts_at),
+                "endsAt": utc_timestamp(booking.ends_at),
+                "callType": {
+                    "id": booking.call_type_id,
+                    "name": catalog.get(booking.call_type_id, {}).get("name"),
+                },
+                "guestName": booking.guest_name or None,
+                "guestEmail": booking.guest_email or None,
+            }
+        )
+
+    return JsonResponse({"timeZone": settings.CALENDAR_TIME_ZONE, "bookings": bookings})

@@ -97,3 +97,23 @@ model BookingConflict {
 @route("/api/bookings")
 op createBooking(@body booking: BookingRequest):
   BookingCreated | BookingValidationError | BookingConflict;
+
+model UpcomingBooking {
+  startsAt: utcDateTime;
+  endsAt: utcDateTime;
+  callType: {
+    id: string;
+    name: string | null;
+  };
+  guestName: string | null;
+  guestEmail: string | null;
+}
+
+model UpcomingBookings {
+  timeZone: string;
+  bookings: UpcomingBooking[];
+}
+
+@get
+@route("/api/bookings/upcoming")
+op listUpcomingBookings(): UpcomingBookings;
