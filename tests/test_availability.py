@@ -115,6 +115,7 @@ def test_fully_booked_period_returns_a_successful_empty_result(
     assert response.json() == {"days": []}
 
 
+@pytest.mark.django_db
 def test_unknown_call_type_has_no_availability(client, calendar):
     response = client.get("/api/availability", {"callTypeId": "unknown"})
 

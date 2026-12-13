@@ -212,7 +212,9 @@ def test_guest_can_review_and_confirm_a_booking_in_the_browser(
 
         confirmation = page.get_by_role("region", name="Бронирование подтверждено")
         expect(confirmation).to_be_visible()
-        expect(confirmation).to_contain_text("Короткий звонок · пн, 1 июня · 09:25")
+        expect(confirmation).to_contain_text(
+            "Короткий звонок · пн, 1 июня · 09:25–09:55"
+        )
         expect(confirmation).to_contain_text("30 мин · Asia/Almaty")
         browser.close()
 

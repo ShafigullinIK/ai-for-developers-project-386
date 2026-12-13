@@ -1,4 +1,4 @@
-from datetime import UTC, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from django.conf import settings
@@ -7,6 +7,15 @@ from .models import Booking
 
 BOOKING_DAYS = 14
 START_STEP = timedelta(minutes=10)
+
+
+def longest_schedule_interval_minutes():
+    intervals = (
+        datetime.combine(date.min, closes_at) - datetime.combine(date.min, opens_at)
+        for day in settings.CALL_SCHEDULE.values()
+        for opens_at, closes_at in day
+    )
+    return max(intervals, default=timedelta()) // timedelta(minutes=1)
 
 
 def available_days(duration_minutes, now):

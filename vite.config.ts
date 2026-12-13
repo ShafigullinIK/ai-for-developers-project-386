@@ -7,6 +7,7 @@ export default defineConfig({
       input: {
         app: "frontend/main.ts",
         "upcoming-bookings": "frontend/upcoming-bookings.ts",
+        "new-call-type": "frontend/new-call-type.ts",
       },
       output: { entryFileNames: "[name].js" },
     },

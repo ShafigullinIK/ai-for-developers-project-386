@@ -38,6 +38,49 @@ model CallTypes {
 @route("/api/call-types")
 op listCallTypes(): CallTypes;
 
+model CallTypeRequest {
+  @minLength(1) @maxLength(64) @pattern("^[a-z0-9]+(-[a-z0-9]+)*$") id: string;
+  @doc("From 1 to 150 characters after trimming surrounding whitespace.")
+  name: string;
+  @doc("From 1 to 1000 characters after trimming surrounding whitespace.")
+  description: string;
+  @doc("At most the length of the longest working interval in the weekly schedule.")
+  @minValue(1) durationMinutes: int32;
+}
+
+model CallTypeCreated {
+  @statusCode statusCode: 201;
+  @body body: CatalogCallType;
+}
+
+@error
+model CallTypeValidationError {
+  @statusCode statusCode: 400;
+  @body body: {
+    message: string;
+    errors?: {
+      id?: string;
+      name?: string;
+      description?: string;
+      durationMinutes?: string;
+    };
+  };
+}
+
+@error
+model CallTypeConflict {
+  @statusCode statusCode: 409;
+  @body body: {
+    message: string;
+    errors: { id: string };
+  };
+}
+
+@post
+@route("/api/call-types")
+op createCallType(@body callType: CallTypeRequest):
+  CallTypeCreated | CallTypeValidationError | CallTypeConflict;
+
 model AvailabilityDay {
   date: plainDate;
   startTimes: utcDateTime[];

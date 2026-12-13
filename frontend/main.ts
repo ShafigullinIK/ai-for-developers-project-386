@@ -177,17 +177,26 @@ async function enableBooking(form: HTMLFormElement): Promise<void> {
         });
         if (saved) {
           const startsAt = new Date(saved.startsAt);
+          const endsAt = new Date(saved.endsAt);
           const timeZone = saved.timeZone;
           const savedDate = new Intl.DateTimeFormat("ru-RU", { ...dateFormat, timeZone });
-          const savedTime = new Intl.DateTimeFormat("ru-RU", {
+          const savedTime = new Intl.DateTimeFormat("ru-RU", { ...timeFormat, timeZone });
+          const savedTimeWithOffset = new Intl.DateTimeFormat("ru-RU", {
             ...timeFormat,
             timeZone,
             timeZoneName: "shortOffset",
           });
+          const offset = (instant: Date) =>
+            savedTimeWithOffset.formatToParts(instant).find(({ type }) => type === "timeZoneName")
+              ?.value;
+          const interval =
+            offset(startsAt) === offset(endsAt)
+              ? `${savedTime.format(startsAt)}–${savedTimeWithOffset.format(endsAt)}`
+              : `${savedTimeWithOffset.format(startsAt)} – ${savedTimeWithOffset.format(endsAt)}`;
           confirmationDetails.textContent = bookingDetails(
             saved.callType,
             savedDate.format(startsAt),
-            savedTime.format(startsAt),
+            interval,
             timeZone,
           );
           calendarZone.textContent = timeZone;
