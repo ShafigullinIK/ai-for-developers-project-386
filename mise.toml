@@ -3,6 +3,7 @@ min_version = "2026.11.11"
 [tools]
 python = "3.14.3"
 node = "26.13.1"
+"github:mokevnin/heavy" = "0.1.2"
 postgres = { version = "17.12", os = ["macos"] }
 pitchfork = { version = "2.38.0", os = ["macos"] }
 
@@ -53,5 +54,5 @@ run = [
   ".tools/uv/bin/uv run --locked ruff check .",
   "npm run lint",
   "npm run typecheck",
-  ".tools/uv/bin/uv run --locked pytest",
+  "heavy -- .tools/uv/bin/uv run --locked pytest",
 ]

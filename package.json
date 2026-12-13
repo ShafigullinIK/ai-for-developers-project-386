@@ -3,10 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "generate": "tsp compile api && openapi-ts",
-    "build": "npm run generate && vite build",
+    "generate": "heavy -- tsp compile api && heavy -- openapi-ts",
+    "build": "npm run generate && heavy -- vite build",
     "lint": "oxlint frontend/main.ts openapi-ts.config.ts vite.config.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "heavy -- tsc --noEmit"
   },
   "devDependencies": {
     "@hey-api/openapi-ts": "0.99.0",

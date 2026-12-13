@@ -2,7 +2,7 @@
 
 - Команды установки, запуска и проверок находятся в [README.md](README.md).
 - Django обслуживает страницы и API. Контракт API меняется в `api/main.tsp`, а клиентский SDK обновляется командой сборки.
-- Перед завершением изменений запусти `mise run check`.
+- Для сборки используй `mise run build`, для проверки типов после сборки — `mise exec -- npm run typecheck`. Тесты входят в `mise run check`. Запусти эту задачу перед завершением изменений.
 - Для коммитов используй Conventional Commits, например `feat: add booking form`.
 
 ## Agent skills

@@ -64,7 +64,7 @@ mise run setup
 mise daemons start postgres
 ```
 
-`mise install` устанавливает PostgreSQL 17.12 и pitchfork вместе с Python и Node.js. `mise run setup` устанавливает uv в каталог `.tools/uv/` и восстанавливает зависимости по `uv.lock` и `package-lock.json`.
+`mise install` устанавливает PostgreSQL 17.12 и pitchfork вместе с Python, Node.js и Heavy 0.1.2. `mise run setup` устанавливает uv в каталог `.tools/uv/` и восстанавливает зависимости по `uv.lock` и `package-lock.json`.
 
 При первом старте PostgreSQL создаёт пустую базу `call_calendar` с одноимённым пользователем. При необходимости задайте `POSTGRES_DB`, `POSTGRES_USER` и `POSTGRES_PASSWORD` в `.env` до первого запуска. Команда `mise daemons start postgres` ждёт готовности базы. Данные хранятся в `.postgres/data/` внутри клона и сохраняются при остановке.
 
@@ -83,6 +83,31 @@ mise run dev
 Чтобы остановить локальную базу, выполните `mise daemons stop postgres`.
 
 Если порт `5432` занят, задайте свободный порт в текущей оболочке, например `export POSTGRES_PORT=55749`, или в файле `.env` в корне проекта (`POSTGRES_PORT=55749`). Mise использует этот порт для PostgreSQL и задач `dev` и `check`. Если значение задано в обоих местах, mise берёт его из `.env`. Чтобы применить новый порт к уже запущенной базе, выполните `mise daemons restart postgres`.
+
+### Общая очередь сборок и тестов
+
+Heavy ограничивает число одновременно выполняемых команд генерации OpenAPI и SDK, сборки фронтенда, проверки типов и запуска `pytest`. По умолчанию общий пул `default` получает один слот на каждые четыре доступных ядра. Минимум — один слот. Когда все слоты заняты, следующая команда ждёт освобождения слота. GitHub Actions устанавливает ту же версию через mise, а при установленной переменной `CI` Heavy запускает команды сразу. [Документация Heavy](https://github.com/mokevnin/heavy/tree/v0.1.2#how-it-behaves)
+
+По умолчанию Heavy хранит слоты в `$TMPDIR/heavy`. Если у сессий разные `TMPDIR`, задайте во всех сессиях один и тот же абсолютный путь `HEAVY_DIR` на локальном диске, доступный каждой сессии на запись.
+
+Для проверки очереди откройте две копии проекта с установленными инструментами и зависимостями. В первой копии создайте временный каталог и займите единственный слот до нажатия Enter.
+
+```bash
+shared_heavy_dir=$(mktemp -d /tmp/call-calendar-heavy.XXXXXX)
+printf '%s\n' "$shared_heavy_dir"
+env -u CI HEAVY_DIR="$shared_heavy_dir" HEAVY_SLOTS=1 \
+  mise exec -- heavy -- sh -c 'printf "Нажмите Enter, чтобы освободить слот.\n"; read -r line'
+```
+
+Во второй копии подставьте путь, выведенный в первом терминале.
+
+```bash
+shared_heavy_dir=/tmp/call-calendar-heavy.XXXXXX
+env -u CI HEAVY_DIR="$shared_heavy_dir" HEAVY_SLOTS=1 mise exec -- heavy --status
+env -u CI HEAVY_DIR="$shared_heavy_dir" HEAVY_SLOTS=1 mise exec -- npm run build
+```
+
+`heavy --status` покажет держателя слота из первой копии, а сборка сообщит об ожидании. Нажмите Enter в первом терминале. Сборка получит слот, сгенерирует OpenAPI и SDK и соберёт фронтенд.
 
 ---
 
