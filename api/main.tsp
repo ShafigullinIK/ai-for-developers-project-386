@@ -76,10 +76,20 @@ model CallTypeConflict {
   };
 }
 
+@error
+model CallTypeCsrfForbidden {
+  @statusCode statusCode: 403;
+  @header contentType: "text/html";
+  @body body: string;
+}
+
 @post
 @route("/api/call-types")
-op createCallType(@body callType: CallTypeRequest):
-  CallTypeCreated | CallTypeValidationError | CallTypeConflict;
+op createCallType(
+  @doc("Django validates the owner form's CSRF token against the csrftoken cookie sent by the browser with same-origin requests.")
+  @header("X-CSRFToken") csrfToken: string,
+  @body callType: CallTypeRequest,
+): CallTypeCreated | CallTypeValidationError | CallTypeCsrfForbidden | CallTypeConflict;
 
 model AvailabilityDay {
   date: plainDate;

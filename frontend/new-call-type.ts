@@ -64,8 +64,9 @@ function enableCallTypeCreation(): void {
         return;
       }
 
-      firstInvalidField = showFieldErrors(error?.errors);
-      status.textContent = firstInvalidField ? "" : error?.message || saveError;
+      const errorDetails = typeof error === "object" ? error : undefined;
+      firstInvalidField = showFieldErrors(errorDetails?.errors);
+      status.textContent = firstInvalidField ? "" : errorDetails?.message || saveError;
     } catch {
       status.textContent = saveError;
     } finally {

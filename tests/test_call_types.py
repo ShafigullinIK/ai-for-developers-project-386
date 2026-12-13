@@ -1,6 +1,7 @@
 from datetime import UTC, datetime, time, timedelta
 
 import pytest
+from django.test import Client
 from django.utils import timezone
 from playwright.sync_api import expect, sync_playwright
 
@@ -81,6 +82,46 @@ def test_guest_can_compare_and_choose_each_call_type(live_server, monkeypatch):
         browser.close()
 
 
+def test_guest_can_choose_by_description_when_call_type_labels_collide(
+    live_server, client, monkeypatch
+):
+    monkeypatch.setattr(
+        timezone, "now", lambda: datetime(2026, 6, 1, 4, 15, tzinfo=UTC)
+    )
+    choices = [
+        ("landing-page", "Обсудим главную страницу"),
+        ("mobile-app", "Обсудим приложение"),
+    ]
+    for identifier, description in choices:
+        assert (
+            post_call_type(client, id=identifier, description=description).status_code
+            == 201
+        )
+
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        page = browser.new_page()
+        page.goto(live_server.url)
+        catalog = page.get_by_role("list", name="Доступные типы звонков")
+        select = page.get_by_role("combobox", name="Тип звонка", exact=True)
+
+        for identifier, description in choices:
+            label = f"Разбор дизайна · 25 мин ({identifier})"
+            entry = catalog.get_by_role("listitem").filter(has_text=description)
+            expect(entry.get_by_text(label, exact=True)).to_be_visible()
+            expect(select.get_by_role("option", name=label, exact=True)).to_have_count(
+                1
+            )
+            with page.expect_response("**/api/availability?*") as availability:
+                select.select_option(label=label)
+            assert availability.value.status == 200
+            assert availability.value.request.url == (
+                f"{live_server.url}/api/availability?callTypeId={identifier}"
+            )
+
+        browser.close()
+
+
 @pytest.mark.django_db
 def test_owner_created_type_is_appended_to_the_guest_catalog(client):
     original = client.get("/api/call-types").json()
@@ -96,6 +137,30 @@ def test_owner_created_type_is_appended_to_the_guest_catalog(client):
         "timeZone": "Asia/Almaty",
         "callTypes": [*original["callTypes"], DESIGN_REVIEW],
     }
+
+
+@pytest.mark.django_db
+def test_creating_a_call_type_requires_the_matching_csrf_cookie_and_header():
+    client = Client(enforce_csrf_checks=True)
+    form = client.get("/owner/call-types/new/")
+    assert form.status_code == 200
+    headers = {"X-CSRFToken": form.cookies["csrftoken"].value}
+    request = {
+        "path": "/api/call-types",
+        "data": DESIGN_REVIEW,
+        "content_type": "application/json",
+    }
+
+    for response in (
+        Client(enforce_csrf_checks=True).post(**request, headers=headers),
+        client.post(**request),
+    ):
+        assert response.status_code == 403
+        assert response.headers["Content-Type"].split(";", 1)[0] == "text/html"
+
+    created = client.post(**request, headers=headers)
+    assert created.status_code == 201
+    assert created.json() == DESIGN_REVIEW
 
 
 @pytest.mark.django_db
