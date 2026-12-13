@@ -63,13 +63,11 @@ def open_worktree(issue, slug):
             options = ["--no-track", "-b", branch]
             start = "refs/remotes/origin/main"
 
-    codex_home = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex")
-    worktrees_dir = (
-        Path(os.environ.get("CALL_CALENDAR_WORKTREES_DIR") or codex_home / "worktrees")
-        .expanduser()
-        .resolve()
-    )
-    target = worktrees_dir / branch.removeprefix("codex/") / primary.name
+    name = branch.removeprefix("codex/")
+    if override := os.environ.get("CALL_CALENDAR_WORKTREES_DIR"):
+        target = Path(override).expanduser().resolve() / name / primary.name
+    else:
+        target = primary / ".worktrees" / name
     if target in trees or target.exists() or target.is_symlink():
         raise SystemExit(f"Путь для нового рабочего дерева уже занят: {target}")
     target.parent.mkdir(parents=True, exist_ok=True)
