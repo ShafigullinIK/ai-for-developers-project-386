@@ -45,14 +45,7 @@ async function enableBooking(form: HTMLFormElement): Promise<void> {
   try {
     const { data } = await listCallTypes({ ...requestOptions, cache: "no-store" });
     calendarZone.textContent = data.timeZone;
-    catalog.replaceChildren(...data.callTypes.map(callTypeEntry));
-    catalog.hidden = data.callTypes.length === 0;
-    updateOptions(
-      callType,
-      data.callTypes.map(
-        (type) => new Option(`${type.name} · ${type.durationMinutes} мин`, type.id),
-      ),
-    );
+    showCallTypes(catalog, callType, data.callTypes);
     status.textContent = data.callTypes.length ? "" : "Типы звонков недоступны.";
 
     const dateFormat = { weekday: "short", day: "numeric", month: "long" } as const;
@@ -229,12 +222,38 @@ async function enableBooking(form: HTMLFormElement): Promise<void> {
   }
 }
 
-function callTypeEntry(type: CatalogCallType): HTMLLIElement {
+function showCallTypes(
+  catalog: HTMLUListElement,
+  select: HTMLSelectElement,
+  types: CatalogCallType[],
+): void {
+  const choices = types.map((type) => {
+    const duration = ` · ${type.durationMinutes} мин`;
+    return { type, duration, label: type.name + duration };
+  });
+  const labelCounts = new Map<string, number>();
+  for (const { label } of choices) {
+    labelCounts.set(label, (labelCounts.get(label) ?? 0) + 1);
+  }
+
+  const entries: HTMLLIElement[] = [];
+  const options: HTMLOptionElement[] = [];
+  for (const { type, duration, label } of choices) {
+    const identifier = (labelCounts.get(label) ?? 0) > 1 ? ` (${type.id})` : "";
+    entries.push(callTypeEntry(type, duration + identifier));
+    options.push(new Option(label + identifier, type.id));
+  }
+  catalog.replaceChildren(...entries);
+  catalog.hidden = entries.length === 0;
+  updateOptions(select, options);
+}
+
+function callTypeEntry(type: CatalogCallType, titleSuffix: string): HTMLLIElement {
   const entry = document.createElement("li");
   const title = document.createElement("p");
   const name = document.createElement("strong");
   name.textContent = type.name;
-  title.append(name, ` · ${type.durationMinutes} мин`);
+  title.append(name, titleSuffix);
   entry.append(title);
 
   if (type.description) {
