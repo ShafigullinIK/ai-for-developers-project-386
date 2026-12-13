@@ -18,3 +18,37 @@ model HealthUnavailable {
 @get
 @route("/api/health")
 op getHealth(): HealthOk | HealthUnavailable;
+
+model CallType {
+  id: string;
+  name: string;
+  durationMinutes: int32;
+}
+
+model CallTypes {
+  timeZone: string;
+  callTypes: CallType[];
+}
+
+@get
+@route("/api/call-types")
+op listCallTypes(): CallTypes;
+
+model AvailabilityDay {
+  date: plainDate;
+  startTimes: utcDateTime[];
+}
+
+model Availability {
+  days: AvailabilityDay[];
+}
+
+@error
+model UnknownCallType {
+  @statusCode statusCode: 404;
+  @body body: { message: string };
+}
+
+@get
+@route("/api/availability")
+op getAvailability(@query callTypeId: string): Availability | UnknownCallType;

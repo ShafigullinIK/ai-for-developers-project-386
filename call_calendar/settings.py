@@ -1,4 +1,5 @@
 import os
+from datetime import time
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -18,6 +19,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "call_calendar",
 ]
 
 MIDDLEWARE = [
@@ -61,6 +63,12 @@ DATABASES = {
 
 LANGUAGE_CODE = "ru"
 TIME_ZONE = "UTC"
+CALENDAR_TIME_ZONE = "Asia/Almaty"
+CALL_TYPES = {
+    "short": {"name": "Короткий звонок", "duration_minutes": 30},
+    "hour": {"name": "Часовой звонок", "duration_minutes": 60},
+}
+CALL_SCHEDULE = {weekday: ((time(9), time(18)),) for weekday in range(5)}
 USE_TZ = True
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
