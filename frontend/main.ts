@@ -25,7 +25,6 @@ async function enableBookingOptions(
     calendarZone.textContent = data.timeZone;
     updateOptions(
       callType,
-      "Выберите тип звонка",
       data.callTypes.map(
         (type) => new Option(`${type.name} · ${type.durationMinutes} мин`, type.id),
       ),
@@ -50,7 +49,6 @@ async function enableBookingOptions(
       const times = days.find((day) => day.date === date.value)?.startTimes ?? [];
       updateOptions(
         startTime,
-        "Выберите время",
         times.map((instant) => new Option(timeFormatter.format(new Date(instant)), instant)),
       );
     });
@@ -60,8 +58,8 @@ async function enableBookingOptions(
       const request = new AbortController();
       availabilityRequest = request;
       days = [];
-      updateOptions(date, "Выберите дату", []);
-      updateOptions(startTime, "Выберите время", []);
+      updateOptions(date, []);
+      updateOptions(startTime, []);
       status.textContent = "Проверяем доступное время…";
 
       try {
@@ -76,10 +74,9 @@ async function enableBookingOptions(
         days = availability.days;
         updateOptions(
           date,
-          "Выберите дату",
           days.map((day) => new Option(dateFormatter.format(new Date(day.date)), day.date)),
         );
-        status.textContent = days.length ? "" : "На ближайшие 14 дней доступного времени нет.";
+        status.textContent = days.length ? "" : "На весь период записи свободного времени нет.";
       } catch {
         if (!request.signal.aborted) {
           callType.value = "";
@@ -93,13 +90,9 @@ async function enableBookingOptions(
   }
 }
 
-function updateOptions(
-  select: HTMLSelectElement,
-  prompt: string,
-  options: HTMLOptionElement[],
-): void {
-  const placeholder = new Option(prompt, "", true, true);
-  placeholder.disabled = true;
+function updateOptions(select: HTMLSelectElement, options: HTMLOptionElement[]): void {
+  const placeholder = select.options[0];
   select.replaceChildren(placeholder, ...options);
+  select.value = placeholder.value;
   select.disabled = options.length === 0;
 }
