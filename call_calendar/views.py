@@ -42,7 +42,10 @@ def call_types(request):
         {
             "timeZone": settings.CALENDAR_TIME_ZONE,
             "callTypes": [
-                call_type_details(call_type_id, call_type)
+                {
+                    **call_type_details(call_type_id, call_type),
+                    "description": call_type.get("description", ""),
+                }
                 for call_type_id, call_type in settings.CALL_TYPES.items()
             ],
         }
