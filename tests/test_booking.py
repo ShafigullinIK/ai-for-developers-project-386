@@ -217,3 +217,152 @@ def test_guest_can_review_and_confirm_a_booking_in_the_browser(
         browser.close()
 
     assert Booking.objects.get().guest_email == "anna@example.com"
+
+
+@pytest.fixture
+def booking_form(live_server, booking_calendar):
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        page = browser.new_page()
+        page.goto(live_server.url)
+        page.get_by_label("Тип звонка", exact=True).select_option("short")
+        page.get_by_label("Дата", exact=True).select_option("2026-06-01")
+        page.get_by_label("Время начала", exact=True).select_option(BOOKING["startsAt"])
+        page.get_by_label("Имя", exact=True).fill("Анна Смирнова")
+        page.get_by_label("Email", exact=True).fill("anna@example.com")
+        yield page
+        browser.close()
+
+
+def book_as_another_guest(page, **booking):
+    csrf_token = page.locator('[name="csrfmiddlewaretoken"]').input_value()
+    occupied = page.request.post(
+        f"{page.url}api/bookings",
+        data={**BOOKING, "name": "Михаил", "email": "mikhail@example.com", **booking},
+        headers={"X-CSRFToken": csrf_token},
+    )
+    assert occupied.status == 201
+
+
+def test_guest_can_book_another_time_on_the_same_date_after_a_conflict(booking_form):
+    book_as_another_guest(booking_form)
+
+    booking_form.get_by_role("button", name="Забронировать").click()
+
+    expect(booking_form.get_by_role("status")).to_have_text(
+        "Это время уже заняли. Выберите другое."
+    )
+    expect(booking_form.get_by_label("Тип звонка", exact=True)).to_have_value("short")
+    expect(booking_form.get_by_label("Дата", exact=True)).to_have_value("2026-06-01")
+    start_time = booking_form.get_by_label("Время начала", exact=True)
+    expect(start_time).to_have_value("")
+    expect(start_time.get_by_role("option", name="09:25")).to_have_count(0)
+
+    start_time.select_option("2026-06-01T04:55:00Z")
+    expect(booking_form.get_by_label("Имя", exact=True)).to_have_value("Анна Смирнова")
+    expect(booking_form.get_by_label("Email", exact=True)).to_have_value(
+        "anna@example.com"
+    )
+    booking_form.get_by_role("button", name="Забронировать").click()
+
+    confirmation = booking_form.get_by_role("region", name="Бронирование подтверждено")
+    expect(confirmation).to_be_visible()
+    expect(confirmation).to_contain_text("Короткий звонок · пн, 1 июня · 09:55")
+
+
+def test_guest_can_choose_another_time_after_the_selected_start_passes(
+    booking_form, monkeypatch
+):
+    monkeypatch.setattr(
+        timezone, "now", lambda: datetime(2026, 6, 1, 4, 35, tzinfo=UTC)
+    )
+
+    booking_form.get_by_role("button", name="Забронировать").click()
+
+    expect(booking_form.get_by_role("status")).to_have_text(
+        "Это время уже прошло. Выберите другое."
+    )
+    expect(booking_form.get_by_label("Тип звонка", exact=True)).to_have_value("short")
+    expect(booking_form.get_by_label("Дата", exact=True)).to_have_value("2026-06-01")
+    start_time = booking_form.get_by_label("Время начала", exact=True)
+    expect(start_time).to_be_enabled()
+    expect(start_time).to_have_value("")
+    expect(start_time.get_by_role("option", name="09:25")).to_have_count(0)
+    expect(start_time.get_by_role("option", name="09:35")).to_have_count(0)
+
+    start_time.select_option("2026-06-01T04:45:00Z")
+    expect(booking_form.get_by_label("Имя", exact=True)).to_have_value("Анна Смирнова")
+    expect(booking_form.get_by_label("Email", exact=True)).to_have_value(
+        "anna@example.com"
+    )
+
+
+def test_guest_can_choose_another_date_when_the_selected_date_fills_up(booking_form):
+    book_as_another_guest(booking_form)
+    book_as_another_guest(
+        booking_form, callTypeId="hour", startsAt="2026-06-01T04:55:00Z"
+    )
+
+    booking_form.get_by_role("button", name="Забронировать").click()
+
+    expect(booking_form.get_by_role("status")).to_have_text(
+        "Это время уже заняли. Выберите другое."
+    )
+    date = booking_form.get_by_label("Дата", exact=True)
+    start_time = booking_form.get_by_label("Время начала", exact=True)
+    expect(date).to_be_enabled()
+    expect(date).to_have_value("")
+    expect(date.locator('option[value="2026-06-01"]')).to_have_count(0)
+    expect(start_time).to_be_disabled()
+
+    date.select_option("2026-06-08")
+    start_time.select_option("2026-06-08T04:05:00Z")
+    expect(booking_form.get_by_label("Тип звонка", exact=True)).to_have_value("short")
+    expect(booking_form.get_by_label("Имя", exact=True)).to_have_value("Анна Смирнова")
+    expect(booking_form.get_by_label("Email", exact=True)).to_have_value(
+        "anna@example.com"
+    )
+
+
+def test_guest_is_told_when_the_whole_period_fills_up(booking_form):
+    book_as_another_guest(booking_form)
+    for start in (
+        "2026-06-01T04:55:00Z",
+        "2026-06-08T04:05:00Z",
+        "2026-06-08T05:05:00Z",
+    ):
+        book_as_another_guest(booking_form, callTypeId="hour", startsAt=start)
+
+    booking_form.get_by_role("button", name="Забронировать").click()
+
+    expect(booking_form.get_by_role("status")).to_have_text(
+        "Это время уже заняли. Выберите другое. "
+        "На весь период записи свободного времени нет."
+    )
+    expect(booking_form.get_by_label("Тип звонка", exact=True)).to_have_value("short")
+    expect(booking_form.get_by_label("Дата", exact=True)).to_be_disabled()
+    expect(booking_form.get_by_label("Время начала", exact=True)).to_be_disabled()
+
+
+def test_guest_can_retry_if_availability_fails_to_refresh_after_a_conflict(
+    booking_form,
+):
+    book_as_another_guest(booking_form)
+    booking_form.route("**/api/availability?*", lambda route: route.abort(), times=1)
+
+    booking_form.get_by_role("button", name="Забронировать").click()
+
+    expect(booking_form.get_by_role("status")).to_have_text(
+        "Это время уже заняли. Выберите другое. Не удалось загрузить доступное время."
+    )
+    expect(booking_form.get_by_label("Тип звонка", exact=True)).to_have_value("short")
+    retry = booking_form.get_by_role("button", name="Обновить доступное время")
+    retry.click()
+
+    start_time = booking_form.get_by_label("Время начала", exact=True)
+    start_time.select_option("2026-06-01T04:55:00Z")
+    expect(retry).to_be_hidden()
+    expect(booking_form.get_by_label("Имя", exact=True)).to_have_value("Анна Смирнова")
+    expect(booking_form.get_by_label("Email", exact=True)).to_have_value(
+        "anna@example.com"
+    )

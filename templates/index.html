@@ -114,6 +114,10 @@
       #booking-status:not(:empty) {
         margin-top: 1rem;
       }
+
+      #retry-availability {
+        margin-top: 0.75rem;
+      }
     </style>
   </head>
   <body>
@@ -155,6 +159,7 @@
           </fieldset>
         </fieldset>
         <p id="booking-status" role="status">Загружаем типы звонков…</p>
+        <button id="retry-availability" type="button" hidden>Обновить доступное время</button>
       </form>
       <section id="booking-confirmation" aria-labelledby="confirmation-heading" hidden>
         <h2 id="confirmation-heading" tabindex="-1">Бронирование подтверждено</h2>
