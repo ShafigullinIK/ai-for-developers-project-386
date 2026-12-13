@@ -50,5 +50,5 @@ model UnknownCallType {
 }
 
 @get
-@route("/api/availability/{callTypeId}")
-op getAvailability(@path callTypeId: string): Availability | UnknownCallType;
+@route("/api/availability")
+op getAvailability(@query callTypeId: string): Availability | UnknownCallType;

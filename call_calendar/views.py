@@ -36,8 +36,8 @@ def call_types(request):
 
 
 @require_GET
-def availability(request, call_type_id):
-    call_type = settings.CALL_TYPES.get(call_type_id)
+def availability(request):
+    call_type = settings.CALL_TYPES.get(request.GET.get("callTypeId"))
     if call_type is None:
         return JsonResponse({"message": "Неизвестный тип звонка."}, status=404)
 

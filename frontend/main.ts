@@ -37,19 +37,26 @@ async function enableBookingOptions(
       month: "long",
       timeZone: "UTC",
     });
-    const timeFormatter = new Intl.DateTimeFormat("ru-RU", {
-      hour: "2-digit",
-      minute: "2-digit",
-      timeZone: data.timeZone,
+    const timeFormat = { hour: "2-digit", minute: "2-digit", timeZone: data.timeZone } as const;
+    const timeFormatter = new Intl.DateTimeFormat("ru-RU", timeFormat);
+    const timeWithOffset = new Intl.DateTimeFormat("ru-RU", {
+      ...timeFormat,
+      timeZoneName: "shortOffset",
     });
     let days: AvailabilityDay[] = [];
     let availabilityRequest: AbortController | undefined;
 
     date.addEventListener("change", () => {
       const times = days.find((day) => day.date === date.value)?.startTimes ?? [];
+      const labels = times.map((instant) => timeFormatter.format(new Date(instant)));
       updateOptions(
         startTime,
-        times.map((instant) => new Option(timeFormatter.format(new Date(instant)), instant)),
+        times.map((instant, index) => {
+          const label = labels[index];
+          // When clocks move back, the UTC offset distinguishes repeated local times.
+          const repeated = labels.indexOf(label) !== labels.lastIndexOf(label);
+          return new Option(repeated ? timeWithOffset.format(new Date(instant)) : label, instant);
+        }),
       );
     });
 
@@ -65,7 +72,7 @@ async function enableBookingOptions(
       try {
         const { data: availability } = await getAvailability({
           ...requestOptions,
-          path: { callTypeId: callType.value },
+          query: { callTypeId: callType.value },
           signal: request.signal,
         });
         if (request.signal.aborted) {

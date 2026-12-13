@@ -42,8 +42,8 @@ def test_guest_can_see_configured_call_types_and_calendar_time_zone(client, cale
 def test_available_starts_follow_the_booking_period_schedule_and_duration(
     client, calendar
 ):
-    short = client.get("/api/availability/short")
-    hour = client.get("/api/availability/hour")
+    short = client.get("/api/availability", {"callTypeId": "short"})
+    hour = client.get("/api/availability", {"callTypeId": "hour"})
 
     assert short.status_code == hour.status_code == 200
     short_days = short.json()["days"]
@@ -81,7 +81,7 @@ def test_other_call_types_block_overlapping_time_but_leave_adjacent_starts(
         ends_at=datetime(2026, 6, 2, 5, 40, tzinfo=UTC),
     )
 
-    response = client.get("/api/availability/short")
+    response = client.get("/api/availability", {"callTypeId": "short"})
 
     assert response.status_code == 200
     assert response.json()["days"][1] == {
@@ -102,7 +102,7 @@ def test_booking_period_starts_on_the_calendar_date_when_utc_is_still_yesterday(
 ):
     monkeypatch.setattr(timezone, "now", lambda: datetime(2026, 5, 31, 20, tzinfo=UTC))
 
-    response = client.get("/api/availability/short")
+    response = client.get("/api/availability", {"callTypeId": "short"})
 
     assert response.status_code == 200
     days = response.json()["days"]
@@ -123,14 +123,30 @@ def test_fully_booked_period_returns_a_successful_empty_result(
             ends_at=datetime(2026, 6, day, 5, tzinfo=UTC),
         )
 
-    response = client.get("/api/availability/short")
+    response = client.get("/api/availability", {"callTypeId": "short"})
 
     assert response.status_code == 200
     assert response.json() == {"days": []}
 
 
 def test_unknown_call_type_has_no_availability(client, calendar):
-    response = client.get("/api/availability/unknown")
+    response = client.get("/api/availability", {"callTypeId": "unknown"})
 
     assert response.status_code == 404
     assert response.json() == {"message": "Неизвестный тип звонка."}
+
+
+@pytest.mark.django_db
+def test_guest_can_request_availability_for_a_configured_type_id_with_a_slash(
+    client, calendar, settings
+):
+    settings.CALL_TYPES = {
+        "custom/short": {"name": "Короткий звонок", "duration_minutes": 30},
+    }
+    call_types = client.get("/api/call-types").json()["callTypes"]
+    call_type_id = call_types[0]["id"]
+
+    response = client.get("/api/availability", {"callTypeId": call_type_id})
+
+    assert response.status_code == 200
+    assert response.json()["days"][0]["startTimes"][0] == "2026-06-01T04:25:00Z"
