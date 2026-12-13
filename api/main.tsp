@@ -25,9 +25,13 @@ model CallType {
   durationMinutes: int32;
 }
 
+model CatalogCallType extends CallType {
+  description: string;
+}
+
 model CallTypes {
   timeZone: string;
-  callTypes: CallType[];
+  callTypes: CatalogCallType[];
 }
 
 @get
