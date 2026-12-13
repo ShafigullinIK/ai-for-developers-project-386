@@ -2,6 +2,8 @@
 set -eu
 
 port=$1
+host=${2-127.0.0.1}
+socket_dir=${3-}
 storage_dir="$PWD/.postgres"
 data_dir="$storage_dir/data"
 
@@ -30,4 +32,4 @@ if [ ! -d "$data_dir" ]; then
     trap - EXIT HUP INT TERM
 fi
 
-exec postgres -D "$data_dir" -h 127.0.0.1 -p "$port" -k '' -c lc_messages=C
+exec postgres -D "$data_dir" -h "$host" -p "$port" -k "$socket_dir" -c lc_messages=C

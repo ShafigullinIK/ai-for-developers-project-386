@@ -2,6 +2,8 @@ import os
 from datetime import time
 from pathlib import Path
 
+import dj_database_url
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 DEBUG = os.getenv("DJANGO_DEBUG") == "1"
@@ -11,6 +13,11 @@ SECRET_KEY = (
     else os.environ["DJANGO_SECRET_KEY"]
 )
 ALLOWED_HOSTS = os.getenv("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
+
+if os.getenv("DJANGO_HTTPS") == "1":
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -31,6 +38,8 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
+if os.getenv("DJANGO_SERVE_STATIC") == "1":
+    MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")
 
 ROOT_URLCONF = "call_calendar.urls"
 WSGI_APPLICATION = "call_calendar.wsgi.application"
@@ -60,10 +69,12 @@ DATABASES = {
         "PORT": os.getenv("POSTGRES_PORT", "5432"),
     },
 }
+if database_url := os.getenv("DATABASE_URL"):
+    DATABASES["default"] = dj_database_url.parse(database_url)
 
 LANGUAGE_CODE = "ru"
-TIME_ZONE = "UTC"
 CALENDAR_TIME_ZONE = "Asia/Almaty"
+TIME_ZONE = CALENDAR_TIME_ZONE
 CALL_TYPES = {
     "short": {
         "name": "Короткий звонок",

@@ -22,13 +22,17 @@ class CallType(models.Model):
 
 
 class Booking(models.Model):
-    call_type_id = models.CharField(max_length=CALL_TYPE_ID_MAX_LENGTH)
-    starts_at = models.DateTimeField()
-    ends_at = models.DateTimeField()
-    guest_name = models.CharField(max_length=GUEST_NAME_MAX_LENGTH)
-    guest_email = models.EmailField(max_length=GUEST_EMAIL_MAX_LENGTH)
+    call_type_id = models.CharField(
+        "Идентификатор типа звонка", max_length=CALL_TYPE_ID_MAX_LENGTH
+    )
+    starts_at = models.DateTimeField("Начало")
+    ends_at = models.DateTimeField("Окончание")
+    guest_name = models.CharField("Имя гостя", max_length=GUEST_NAME_MAX_LENGTH)
+    guest_email = models.EmailField("Email гостя", max_length=GUEST_EMAIL_MAX_LENGTH)
 
     class Meta:
+        verbose_name = "бронирование"
+        verbose_name_plural = "бронирования"
         constraints = [
             models.CheckConstraint(
                 condition=models.Q(starts_at__lt=models.F("ends_at")),

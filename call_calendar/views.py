@@ -16,6 +16,7 @@ from .availability import (
     is_scheduled_start,
     longest_schedule_interval_minutes,
 )
+from .catalog import call_type_catalog, find_call_type, valid_call_type_identifier
 from .models import (
     CALL_TYPE_DESCRIPTION_MAX_LENGTH,
     CALL_TYPE_ID_MAX_LENGTH,
@@ -25,8 +26,6 @@ from .models import (
     Booking,
     CallType,
 )
-
-CALL_TYPE_IDENTIFIER = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 
 # Allow fractional seconds only when they are exactly representable in PostgreSQL.
 RFC3339_DATE_TIME = re.compile(
@@ -113,39 +112,6 @@ def create_call_type(request):
         message = "Этот идентификатор уже занят"
         return JsonResponse({"message": message, "errors": {"id": message}}, status=409)
     return JsonResponse(catalog_call_type(identifier, details), status=201)
-
-
-def call_type_catalog():
-    configured = settings.CALL_TYPES
-    stored = (
-        CallType.objects.exclude(identifier__in=configured)
-        .order_by("pk")
-        .values("identifier", "name", "description", "duration_minutes")
-    )
-    return {
-        **configured,
-        **{call_type["identifier"]: call_type for call_type in stored},
-    }
-
-
-def find_call_type(identifier):
-    configured = settings.CALL_TYPES.get(identifier)
-    if configured is not None or not valid_call_type_identifier(identifier):
-        return configured
-
-    return (
-        CallType.objects.filter(identifier=identifier)
-        .values("name", "duration_minutes")
-        .first()
-    )
-
-
-def valid_call_type_identifier(identifier):
-    return (
-        isinstance(identifier, str)
-        and len(identifier) <= CALL_TYPE_ID_MAX_LENGTH
-        and CALL_TYPE_IDENTIFIER.fullmatch(identifier) is not None
-    )
 
 
 def catalog_call_type(identifier, call_type):
