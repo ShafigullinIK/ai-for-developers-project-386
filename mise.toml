@@ -31,12 +31,13 @@ description = "Create or resume the worktree for an issue"
 run = "python scripts/open-worktree.py"
 
 [tasks.setup]
-description = "Install dependencies from the lockfiles"
+description = "Install locked dependencies and the browser for E2E tests"
 run = [
   "sh scripts/install-worktree-hook.sh",
   "python -m venv .tools/uv",
   ".tools/uv/bin/python -m pip --disable-pip-version-check install uv==0.13.13",
   ".tools/uv/bin/uv sync --locked",
+  ".tools/uv/bin/uv run --locked playwright install --only-shell chromium",
   "npm ci",
 ]
 

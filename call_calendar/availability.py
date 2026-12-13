@@ -23,19 +23,38 @@ def available_days(duration_minutes, now):
 
     for offset in range(BOOKING_DAYS):
         day = today + timedelta(days=offset)
-        starts = set()
-        for opens_at, closes_at in settings.CALL_SCHEDULE.get(day.weekday(), ()):
-            start = datetime.combine(day, opens_at, zone).astimezone(UTC)
-            close = datetime.combine(day, closes_at, zone).astimezone(UTC)
-            while start + duration <= close:
-                end = start + duration
-                if start > now and not any(
-                    occupied_start < end and start < occupied_end
-                    for occupied_start, occupied_end in bookings
-                ):
-                    starts.add(start)
-                start += START_STEP
+        starts = {
+            start
+            for start in scheduled_starts(day, duration, zone)
+            if start > now
+            and not any(
+                occupied_start < start + duration and start < occupied_end
+                for occupied_start, occupied_end in bookings
+            )
+        }
         if starts:
             days.append({"date": day, "startTimes": sorted(starts)})
 
     return days
+
+
+def is_scheduled_start(start, duration, now):
+    zone = ZoneInfo(settings.CALENDAR_TIME_ZONE)
+    today = now.astimezone(zone).date()
+    try:
+        day = start.astimezone(zone).date()
+    except OverflowError:
+        return False
+
+    return 0 <= (day - today).days < BOOKING_DAYS and start in scheduled_starts(
+        day, duration, zone
+    )
+
+
+def scheduled_starts(day, duration, zone):
+    for opens_at, closes_at in settings.CALL_SCHEDULE.get(day.weekday(), ()):
+        start = datetime.combine(day, opens_at, zone).astimezone(UTC)
+        close = datetime.combine(day, closes_at, zone).astimezone(UTC)
+        while start + duration <= close:
+            yield start
+            start += START_STEP

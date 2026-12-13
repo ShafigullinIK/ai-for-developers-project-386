@@ -52,3 +52,48 @@ model UnknownCallType {
 @get
 @route("/api/availability")
 op getAvailability(@query callTypeId: string): Availability | UnknownCallType;
+
+model BookingRequest {
+  callTypeId: string;
+  startsAt: utcDateTime;
+  @maxLength(150) name: string;
+  @maxLength(254) email: string;
+}
+
+model BookingConfirmation {
+  callType: CallType;
+  startsAt: utcDateTime;
+  endsAt: utcDateTime;
+  timeZone: string;
+}
+
+model BookingCreated {
+  @statusCode statusCode: 201;
+  @body body: BookingConfirmation;
+}
+
+@error
+model BookingValidationError {
+  @statusCode statusCode: 400;
+  @body body: {
+    code: "invalid_request" | "invalid_fields" | "start_in_past";
+    message: string;
+    errors?: {
+      callTypeId?: string;
+      startsAt?: string;
+      name?: string;
+      email?: string;
+    };
+  };
+}
+
+@error
+model BookingConflict {
+  @statusCode statusCode: 409;
+  @body body: { message: string };
+}
+
+@post
+@route("/api/bookings")
+op createBooking(@body booking: BookingRequest):
+  BookingCreated | BookingValidationError | BookingConflict;

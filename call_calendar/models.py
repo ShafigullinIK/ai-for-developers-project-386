@@ -11,6 +11,8 @@ class Booking(models.Model):
     call_type_id = models.CharField(max_length=64)
     starts_at = models.DateTimeField()
     ends_at = models.DateTimeField()
+    guest_name = models.CharField(max_length=150)
+    guest_email = models.EmailField()
 
     class Meta:
         constraints = [
