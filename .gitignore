@@ -24,10 +24,14 @@ __pycache__/
 !/.agents/skills/grill-with-docs/
 !/.agents/skills/grilling/
 !/.agents/skills/implement/
+!/.agents/skills/implement-spec/
 !/.agents/skills/pr/
+!/.agents/skills/prototype/
+!/.agents/skills/research/
 !/.agents/skills/setup-matt-pocock-skills/
 !/.agents/skills/tdd/
 !/.agents/skills/to-spec/
 !/.agents/skills/to-tickets/
 !/.agents/skills/triage/
+!/.agents/skills/wayfinder/
 !/.agents/skills/writing-for-agents/
