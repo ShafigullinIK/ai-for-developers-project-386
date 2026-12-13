@@ -26,9 +26,14 @@ exec env -u POSTGRES_DB -u POSTGRES_USER -u POSTGRES_PASSWORD -u POSTGRES_PORT \
 ready_output = { pattern = "database system is ready to accept connections", timeout = "60s" }
 stop_signal = "SIGINT"
 
+[tasks."worktree:open"]
+description = "Create or resume the worktree for an issue"
+run = "python scripts/open-worktree.py"
+
 [tasks.setup]
 description = "Install dependencies from the lockfiles"
 run = [
+  "sh scripts/install-worktree-hook.sh",
   "python -m venv .tools/uv",
   ".tools/uv/bin/python -m pip --disable-pip-version-check install uv==0.13.13",
   ".tools/uv/bin/uv sync --locked",
@@ -45,7 +50,7 @@ depends = ["build"]
 env = { DJANGO_DEBUG = "1" }
 run = [
   ".tools/uv/bin/uv run --locked python manage.py migrate --noinput",
-  ".tools/uv/bin/uv run --locked python manage.py runserver",
+  '.tools/uv/bin/uv run --locked python manage.py runserver "127.0.0.1:${DJANGO_PORT:-8000}"',
 ]
 
 [tasks.check]
