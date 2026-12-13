@@ -6,11 +6,105 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Календарь звонков</title>
     <script type="module" src="{% static 'frontend/app.js' %}"></script>
+    <style>
+      :root {
+        color: #17233b;
+        background: #f1f5fa;
+        font-family: system-ui, sans-serif;
+        line-height: 1.5;
+      }
+
+      body {
+        margin: 0;
+        padding: clamp(1rem, 6vw, 4rem) 1rem;
+      }
+
+      main {
+        box-sizing: border-box;
+        max-width: 38rem;
+        margin: 0 auto;
+        padding: clamp(1.25rem, 5vw, 2.5rem);
+        border: 1px solid #dbe4ef;
+        border-radius: 1rem;
+        background: white;
+      }
+
+      h1 {
+        margin: 0 0 0.5rem;
+        font-size: clamp(1.7rem, 5vw, 2.3rem);
+        line-height: 1.2;
+      }
+
+      p {
+        margin: 0;
+      }
+
+      .booking-fields {
+        display: grid;
+        gap: 1rem;
+        margin: 1.75rem 0 0;
+      }
+
+      label {
+        display: block;
+        margin-bottom: 0.35rem;
+        font-weight: 600;
+      }
+
+      select {
+        width: 100%;
+        min-height: 2.75rem;
+        padding: 0.5rem 0.75rem;
+        border: 1px solid #8394aa;
+        border-radius: 0.5rem;
+        color: inherit;
+        background: white;
+        font: inherit;
+      }
+
+      select:disabled {
+        border-color: #b5c1d0;
+        color: #4d5e74;
+        background: #f1f5fa;
+        opacity: 1;
+      }
+
+      select:focus-visible {
+        outline: 2px solid #1456ae;
+        outline-offset: 2px;
+      }
+
+      #booking-status:not(:empty) {
+        margin-top: 1rem;
+      }
+    </style>
   </head>
   <body>
     <main>
       <h1>Календарь звонков</h1>
-      <p>Статус API — <output id="api-health">Проверяем…</output></p>
+      <p>Часовой пояс календаря — <span id="calendar-zone">…</span></p>
+      <div class="booking-fields">
+        <div>
+          <label for="call-type">Тип звонка</label>
+          <select id="call-type" disabled>
+            <option value="">Выберите тип звонка</option>
+          </select>
+        </div>
+        <div>
+          <label for="booking-date">Дата</label>
+          <select id="booking-date" disabled>
+            <option value="">Выберите дату</option>
+          </select>
+        </div>
+        <div>
+          <label for="booking-time">Время начала</label>
+          <select id="booking-time" disabled>
+            <option value="">Выберите время</option>
+          </select>
+        </div>
+      </div>
+      <p id="booking-status" role="status">Загружаем типы звонков…</p>
+      <noscript>Включите JavaScript, чтобы выбрать время звонка.</noscript>
     </main>
   </body>
 </html>
