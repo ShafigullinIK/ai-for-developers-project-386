@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.1.2](https://github.com/ShafigullinIK/ai-for-developers-project-386/compare/v0.1.1...v0.1.2) (2026-12-14)
+
+### Новые возможности
+
+* let owners create call types ([#47](https://github.com/ShafigullinIK/ai-for-developers-project-386/issues/47)) ([c969b67](https://github.com/ShafigullinIK/ai-for-developers-project-386/commit/c969b67add8d46e55d77963db16fda9603734d8e))
+* prepare the call calendar for public submission ([#51](https://github.com/ShafigullinIK/ai-for-developers-project-386/issues/51)) ([730a1d8](https://github.com/ShafigullinIK/ai-for-developers-project-386/commit/730a1d85812939b55f880ecf86159d03b5bcf853))
+* show call type descriptions and upcoming bookings ([#45](https://github.com/ShafigullinIK/ai-for-developers-project-386/issues/45)) ([fec4e07](https://github.com/ShafigullinIK/ai-for-developers-project-386/commit/fec4e07982af1c03d7532e1dc4491bfc9891524b))
+
+### Исправления
+
+* clarify call type selection and verify booking flow ([#49](https://github.com/ShafigullinIK/ai-for-developers-project-386/issues/49)) ([2014986](https://github.com/ShafigullinIK/ai-for-developers-project-386/commit/2014986a8ca670b39d4078f01317c1f95b56ac9b))
+* prepare calendar for Hexlet resubmission ([#55](https://github.com/ShafigullinIK/ai-for-developers-project-386/issues/55)) ([00a7207](https://github.com/ShafigullinIK/ai-for-developers-project-386/commit/00a720738cf224acd46c34ab8256bc16fd2215d5)), refs [#54](https://github.com/ShafigullinIK/ai-for-developers-project-386/issues/54)
+
 ## [0.1.1](https://github.com/ShafigullinIK/ai-for-developers-project-386/compare/v0.1.0...v0.1.1) (2026-12-13)
 
 ### Новые возможности
