@@ -8,6 +8,8 @@
 Учебный проект Хекслета: https://ru.hexlet.io/programs/ai-for-developers
 Как это должно работать: https://files.hexlet.app/a/2ipc5m
 
+[Открыть опубликованный календарь](https://ai-for-developers-project-386atsha256.onrender.com/) · [Сценарий приёмки](#проверка-публичной-версии).
+
 ## Функционал
 
 «Календарь звонков» — веб-приложение для записи на звонки. Все гости бронируют время в одном календаре. Тип звонка определяет его длительность.
@@ -135,13 +137,17 @@ env -u CI HEAVY_DIR="$shared_heavy_dir" HEAVY_SLOTS=1 mise exec -- npm run build
 
 Для сдачи согласованы Render Free Web Service для приложения и Neon Free для PostgreSQL. Сохраняйте один публичный адрес, образ в реестре и базу до принятия проекта и ещё семь календарных дней. Render автоматически запускает приложение при первом запросе после простоя. Если при создании сервиса Render потребует карту, используйте Railway Free с постоянным томом PostgreSQL и зафиксируйте причину перехода. [Условия размещения](https://github.com/ShafigullinIK/ai-for-developers-project-386/issues/29#issuecomment-7678947685) · [Выбор площадки](https://github.com/ShafigullinIK/ai-for-developers-project-386/issues/31#issuecomment-7679271083) · [Render Free](https://render.com/docs/free) · [Neon Free](https://neon.com/pricing).
 
+Render Free Web Service можно использовать без привязки карты в пределах опубликованных квот. При исчерпании бесплатного трафика Render приостанавливает сервисы без способа оплаты до конца месяца. Платный тариф веб-сервиса выбирают отдельно. [Условия Render Free](https://render.com/docs/free#monthly-usage-limits).
+
+PostgreSQL на Neon Free стоит $0 и доступен без карты. При исчерпании месячной квоты вычислений или трафика Neon приостанавливает вычисления до следующего расчётного периода. Платный тариф включается при явном переходе. [Условия Neon Free](https://neon.com/pricing#what-happens-when-i-hit-free-plan-limits).
+
 ### Версия для сдачи
 
 [Открыть страницу записи](https://ai-for-developers-project-386atsha256.onrender.com/) можно без аккаунта. [Список предстоящих встреч](https://ai-for-developers-project-386atsha256.onrender.com/owner/bookings/) показывает результат записи владельцу.
 
-- Render MCP подтвердил статус `live` для деплоя `dep-dcfo6t29lscs739kb3e0` на Render Free Web Service. В деплое закреплён образ `ghcr.io/shafigullinik/ai-for-developers-project-386@sha256:b2030851897d39c2db5989a0dcde9382bf7b366df55dccd582a8e1322975faf7` из коммита `679fe8ae8e8469a59f9cb432ecb75a39e93c2495`. [Автономная HTTP-проверка и публикация образа](https://github.com/ShafigullinIK/ai-for-developers-project-386/actions/runs/49161909311) · [Project checks для того же коммита](https://github.com/ShafigullinIK/ai-for-developers-project-386/actions/runs/49161915880).
-- Бронирования и доступ организатора хранятся в `neondb` на ветке `production` проекта `call-calendar` на Neon Free. Neon MCP подтвердил одну строку для демонстрационного бронирования. Оба сервиса используют бесплатные тарифы.
-- 14 декабря 2026 года в Chromium одна вкладка подтвердила короткий звонок на 16 декабря с 10:00 до 10:30 в `Asia/Almaty` для `calendar-guest-35-20261214@example.com`. Вторая вкладка получила HTTP 409 и сообщение о занятом времени. После повторного выката через Render MCP в списке владельца осталась одна запись, а пересекающиеся интервалы отсутствовали в форме. Организатор нашёл эту запись в Django Admin по дате и email и открыл её с правом только на просмотр.
+- Render MCP подтвердил статус `live` для деплоя `dep-dcfpq5q9lscs739p3kb0` на Render Free Web Service. В деплое закреплён образ `ghcr.io/shafigullinik/ai-for-developers-project-386@sha256:b2030851897d39c2db5989a0dcde9382bf7b366df55dccd582a8e1322975faf7` из коммита `679fe8ae8e8469a59f9cb432ecb75a39e93c2495`. [Автономная HTTP-проверка и публикация образа](https://github.com/ShafigullinIK/ai-for-developers-project-386/actions/runs/49161909311) · [Project checks для того же коммита](https://github.com/ShafigullinIK/ai-for-developers-project-386/actions/runs/49161915880).
+- Развёртывание использует Render Free Web Service и постоянную базу PostgreSQL на Neon Free. Стоимость приложения и базы в пределах бесплатных лимитов — $0. В Neon хранятся бронирования и учётная запись организатора. [Условия Render Free](https://render.com/docs/free) · [Условия Neon Free](https://neon.com/pricing).
+- В Chromium первая вкладка подтвердила запись, а вторая получила конфликт. После сна, обычного перезапуска и повторного деплоя через MCP организатор каждый раз находил то же единственное бронирование в Django Admin. [Результаты приёмки и автоматических проверок](docs/hosted-acceptance.md).
 
 ### Подключение MCP через OAuth
 
@@ -158,24 +164,30 @@ codex mcp add neon --url 'https://mcp.neon.tech/mcp?secrets=none'
 
 ### Публикация проверенного образа
 
-1. [Publish container](.github/workflows/publish-container.yml) запускается при отправке коммитов в `codex/issue-32-public-submission`. Когда workflow появится в основной ветке, его можно будет вручную запустить из GitHub Actions для сдаваемой версии. Задача собирает один образ `linux/amd64`, проверяет его по HTTP на `PORT=18080` по [инструкции Docker](docs/docker.md#автономный-запуск) и публикует тот же образ в GHCR с полным SHA коммита в теге. Скопируйте ссылку `ghcr.io/…@sha256:…` из сводки успешного запуска. Для первого размещения пакет GHCR по умолчанию закрыт. Выберите публичный доступ к пакету или добавьте в Render имя пользователя GitHub и классический персональный токен со scope `read:packages` от учётной записи с правом чтения пакета. [GitHub Container Registry](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry).
+1. [Publish container](.github/workflows/publish-container.yml) запускается при отправке коммитов в `codex/issue-32-public-submission`. Для выбранной версии workflow можно также запустить вручную из GitHub Actions. Задача собирает один образ `linux/amd64`, проверяет его по HTTP на `PORT=18080` по [инструкции Docker](docs/docker.md#автономный-запуск) и публикует тот же образ в GHCR с полным SHA коммита в теге. Скопируйте ссылку `ghcr.io/…@sha256:…` из сводки успешного запуска. Для первого размещения пакет GHCR по умолчанию закрыт. Выберите публичный доступ к пакету или добавьте в Render имя пользователя GitHub и классический персональный токен со scope `read:packages` от учётной записи с правом чтения пакета. [GitHub Container Registry](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry).
 
 2. Создайте проект Neon на тарифе Free и возьмите строку прямого подключения с параметрами TLS из Neon Console. Создайте в панели Render сервис **New → Web Service → Existing Image** с точной ссылкой `registry/path@sha256:…` из шага 1 и тарифом Free. Создание сервиса из готового образа выполняется через панель или API Render. [Развёртывание готового образа](https://render.com/docs/deploying-an-image) · [Ограничения Render MCP](https://render.com/docs/mcp-server#limitations).
 3. До первого нажатия **Deploy** задайте в Render `DATABASE_URL` из Neon, постоянный `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS` с доменом сервиса и `DJANGO_HTTPS=1`. Укажите HTTP-проверку `/api/health`. Оставьте команду запуска из образа и порт, назначенный Render через `PORT`. Первый деплой начнётся сразу после подтверждения, и контейнер применит миграции к Neon. [Переменные окружения контейнера](docs/docker.md#внешний-postgresql) · [Проверки готовности Render](https://render.com/docs/health-checks).
 4. В Render MCP получите список рабочих пространств через `list_workspaces` и подтвердите `workspaceId` пространства для сдачи. Найдите `serviceId` через `list_services` и сверьте тариф и ссылку на закреплённый образ через `get_service`. Вызовите `trigger_deploy` с `workspaceId` и `serviceId`. Проверяйте через `get_deploy` именно `deployId`, возвращённый этим вызовом, пока его статус не станет `live`. Сверьте `image.sha` этого деплоя с digest из успешного запуска Publish container. При необходимости проверьте логи через `list_logs`. Зафиксируйте публичный HTTPS-адрес, commit SHA, ссылку на образ с digest, ID деплоя, фактические тарифы и результат `mise run check` для опубликованной версии. [Инструменты Render MCP](https://github.com/render-oss/render-mcp-server#tools) · [Поля ответа Render для деплоя](https://api-docs.render.com/reference/retrieve-deploy).
 
+### Подготовка календаря
+
+На опубликованной версии уже есть «Короткий звонок» длительностью 30 минут и учётная запись организатора с правом просмотра. Для входа в Django Admin получите данные этой учётной записи у владельца по закрытому каналу. Для нового прогона выберите любую будущую дату и свободное время из текущего 14-дневного периода записи в `Asia/Almaty`.
+
+Для нового развёртывания проверьте, что `/api/health` на публичном HTTPS-адресе возвращает HTTP 200 и `{"status": "ok"}`. После первого успешного запуска создайте суперпользователя в той же базе Neon. В локальный файл `.env.deploy` с правами `0600` внесите `DATABASE_URL` и `DJANGO_SECRET_KEY`. Для закрытого пакета войдите в GHCR в локальном Docker с классическим токеном `read:packages` и правом чтения пакета. Подставьте в `image_ref` ссылку на проверенный образ из сводки GitHub Actions, запустите команду и задайте пароль в интерактивном запросе. В Django Admin создайте отдельную учётную запись организатора с правом просмотра по [инструкции](docs/organizer-admin.md).
+
+```sh
+image_ref='ghcr.io/shafigullinik/ai-for-developers-project-386@sha256:<digest>'
+docker run --rm -it --platform linux/amd64 --env-file .env.deploy "$image_ref" \
+  python manage.py createsuperuser
+```
+
 ### Проверка публичной версии
 
-1. По публичному HTTPS-адресу проверьте, что `/api/health` возвращает HTTP 200 и `{"status": "ok"}`. После первого успешного запуска создайте суперпользователя в той же базе Neon. В локальный файл `.env.deploy` с правами `0600` внесите `DATABASE_URL` и `DJANGO_SECRET_KEY`. Для закрытого пакета войдите в GHCR в локальном Docker с классическим токеном `read:packages` и правом чтения пакета. Подставьте в `image_ref` ссылку на проверенный образ из сводки GitHub Actions, запустите команду и задайте пароль в интерактивном запросе. В Django Admin создайте отдельную учётную запись организатора с правом просмотра по [инструкции](docs/organizer-admin.md).
-
-   ```sh
-   image_ref='ghcr.io/shafigullinik/ai-for-developers-project-386@sha256:<digest>'
-   docker run --rm -it --platform linux/amd64 --env-file .env.deploy "$image_ref" \
-     python manage.py createsuperuser
-   ```
-
-2. Откройте публичную страницу без аккаунта в двух вкладках. В обеих выберите «Короткий звонок» и один будущий свободный интервал. Введите разные вымышленные имена и адреса на `example.com`. Имя и email отображаются в публичном списке встреч владельца. Первая отправка должна показать подтверждение, вторая — «Это время уже заняли. Выберите другое». После обновления страницы этот интервал недоступен для пересекающегося звонка.
-3. Сверьте одну запись на выбранный интервал в списке владельца и в Django Admin под учётной записью организатора. Повторите проверку после сна Render, обычного перезапуска и повторного выката того же digest через MCP. Каждый раз используйте тот же публичный адрес, учётную запись и бронирование.
+1. Откройте [страницу записи](https://ai-for-developers-project-386atsha256.onrender.com/) в двух вкладках без аккаунта. В обеих выберите «Короткий звонок» и один будущий свободный старт. До первой отправки заполните обе формы разными вымышленными именами и адресами на `example.com`. Имя и email отображаются в публичном списке встреч владельца.
+2. Сверьте тип звонка, дату, время, 30 минут и `Asia/Almaty`, затем отправьте первую форму. В подтверждении должны совпасть эти сведения. Отправьте вторую форму без обновления вкладки. Появится «Это время уже заняли. Выберите другое», а имя, email и тип звонка останутся в форме. Из доступных вариантов исчезнут старты, при которых звонок пересекался бы с новой записью.
+3. В [списке владельца](https://ai-for-developers-project-386atsha256.onrender.com/owner/bookings/) найдите ровно одну встречу на выбранный интервал с именем и email первого гостя. В [Django Admin](https://ai-for-developers-project-386atsha256.onrender.com/admin/) войдите как организатор, отфильтруйте бронирования по дате и найдите запись по email первого гостя. Сверьте тип, дату, начало и окончание в `Asia/Almaty`, имя и email. Карточка открывается с правом просмотра.
+4. Для проверки сохранности оставьте Render без входящих запросов на 15 минут. Во время сна `/robots.txt` возвращает ответ Render с `Disallow: /` и не будит приложение. Затем откройте [корневую страницу `/`](https://ai-for-developers-project-386atsha256.onrender.com/) и дождитесь формы записи. Отдельно выполните обычный перезапуск через **Manual Deploy → Restart service** в Render и повторный выкат того же digest через MCP. После каждого события войдите в Django Admin под той же учётной записью и по дате и email найдите то же единственное бронирование. [Сон и пробуждение Render Free](https://render.com/docs/free#spinning-down-on-idle) · [Перезапуск сервиса Render](https://render.com/docs/deploys#restarting-a-service).
 
 ---
 
