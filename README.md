@@ -131,6 +131,52 @@ env -u CI HEAVY_DIR="$shared_heavy_dir" HEAVY_SLOTS=1 mise exec -- npm run build
 
 `heavy --status` покажет держателя слота из первой копии, а сборка сообщит об ожидании. Нажмите Enter в первом терминале. Сборка получит слот, сгенерирует OpenAPI и SDK и соберёт фронтенд.
 
+## Публичное развёртывание
+
+Для сдачи согласованы Render Free Web Service для приложения и Neon Free для PostgreSQL. Сохраняйте один публичный адрес, образ в реестре и базу до принятия проекта и ещё семь календарных дней. Render автоматически запускает приложение при первом запросе после простоя. Если при создании сервиса Render потребует карту, используйте Railway Free с постоянным томом PostgreSQL и зафиксируйте причину перехода. [Условия размещения](https://github.com/ShafigullinIK/ai-for-developers-project-386/issues/29#issuecomment-7678947685) · [Выбор площадки](https://github.com/ShafigullinIK/ai-for-developers-project-386/issues/31#issuecomment-7679271083) · [Render Free](https://render.com/docs/free) · [Neon Free](https://neon.com/pricing).
+
+### Версия для сдачи
+
+[Открыть страницу записи](https://ai-for-developers-project-386atsha256.onrender.com/) можно без аккаунта. [Список предстоящих встреч](https://ai-for-developers-project-386atsha256.onrender.com/owner/bookings/) показывает результат записи владельцу.
+
+- Render MCP подтвердил статус `live` для деплоя `dep-dcfo6t29lscs739kb3e0` на Render Free Web Service. В деплое закреплён образ `ghcr.io/shafigullinik/ai-for-developers-project-386@sha256:b2030851897d39c2db5989a0dcde9382bf7b366df55dccd582a8e1322975faf7` из коммита `679fe8ae8e8469a59f9cb432ecb75a39e93c2495`. [Автономная HTTP-проверка и публикация образа](https://github.com/ShafigullinIK/ai-for-developers-project-386/actions/runs/49161909311) · [Project checks для того же коммита](https://github.com/ShafigullinIK/ai-for-developers-project-386/actions/runs/49161915880).
+- Бронирования и доступ организатора хранятся в `neondb` на ветке `production` проекта `call-calendar` на Neon Free. Neon MCP подтвердил одну строку для демонстрационного бронирования. Оба сервиса используют бесплатные тарифы.
+- 14 декабря 2026 года в Chromium одна вкладка подтвердила короткий звонок на 16 декабря с 10:00 до 10:30 в `Asia/Almaty` для `calendar-guest-35-20261214@example.com`. Вторая вкладка получила HTTP 409 и сообщение о занятом времени. После повторного выката через Render MCP в списке владельца осталась одна запись, а пересекающиеся интервалы отсутствовали в форме. Организатор нашёл эту запись в Django Admin по дате и email и открыл её с правом только на просмотр.
+
+### Подключение MCP через OAuth
+
+[Проектный шаблон](.codex/config.toml.example) содержит адреса серверов и открытый идентификатор OAuth-клиента Render. Для подключения через Codex CLI выполните команды и завершите вход у каждого провайдера в браузере.
+
+```sh
+codex mcp add render --url https://mcp.render.com/mcp --oauth-client-id codex
+codex mcp add neon --url 'https://mcp.neon.tech/mcp?secrets=none'
+```
+
+Если серверы уже добавлены в настройки Codex, повторный вход запускается командами `codex mcp login render` и `codex mcp login neon`.
+
+Откройте новую сессию Codex с этой конфигурацией. Проверьте подключение, запросив через MCP список рабочих пространств Render и список проектов Neon. Codex хранит данные OAuth вне проекта. Локальные `.codex/config.toml`, данные сессий в `.codex/` и файл `.env.deploy` исключены из Git. Строку подключения Neon и секрет Django вводите в настройки окружения Render. Шаблон Neon скрывает секреты в ответах MCP. [MCP в Codex](https://developers.openai.com/codex/mcp) · [Render MCP](https://render.com/docs/mcp-server) · [Neon MCP](https://neon.com/docs/ai/neon-mcp-server#secrets-in-tool-results).
+
+### Публикация проверенного образа
+
+1. [Publish container](.github/workflows/publish-container.yml) запускается при отправке коммитов в `codex/issue-32-public-submission`. Когда workflow появится в основной ветке, его можно будет вручную запустить из GitHub Actions для сдаваемой версии. Задача собирает один образ `linux/amd64`, проверяет его по HTTP на `PORT=18080` по [инструкции Docker](docs/docker.md#автономный-запуск) и публикует тот же образ в GHCR с полным SHA коммита в теге. Скопируйте ссылку `ghcr.io/…@sha256:…` из сводки успешного запуска. Для первого размещения пакет GHCR по умолчанию закрыт. Выберите публичный доступ к пакету или добавьте в Render имя пользователя GitHub и классический персональный токен со scope `read:packages` от учётной записи с правом чтения пакета. [GitHub Container Registry](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry).
+
+2. Создайте проект Neon на тарифе Free и возьмите строку прямого подключения с параметрами TLS из Neon Console. Создайте в панели Render сервис **New → Web Service → Existing Image** с точной ссылкой `registry/path@sha256:…` из шага 1 и тарифом Free. Создание сервиса из готового образа выполняется через панель или API Render. [Развёртывание готового образа](https://render.com/docs/deploying-an-image) · [Ограничения Render MCP](https://render.com/docs/mcp-server#limitations).
+3. До первого нажатия **Deploy** задайте в Render `DATABASE_URL` из Neon, постоянный `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS` с доменом сервиса и `DJANGO_HTTPS=1`. Укажите HTTP-проверку `/api/health`. Оставьте команду запуска из образа и порт, назначенный Render через `PORT`. Первый деплой начнётся сразу после подтверждения, и контейнер применит миграции к Neon. [Переменные окружения контейнера](docs/docker.md#внешний-postgresql) · [Проверки готовности Render](https://render.com/docs/health-checks).
+4. В Render MCP получите список рабочих пространств через `list_workspaces` и подтвердите `workspaceId` пространства для сдачи. Найдите `serviceId` через `list_services` и сверьте тариф и ссылку на закреплённый образ через `get_service`. Вызовите `trigger_deploy` с `workspaceId` и `serviceId`. Проверяйте через `get_deploy` именно `deployId`, возвращённый этим вызовом, пока его статус не станет `live`. Сверьте `image.sha` этого деплоя с digest из успешного запуска Publish container. При необходимости проверьте логи через `list_logs`. Зафиксируйте публичный HTTPS-адрес, commit SHA, ссылку на образ с digest, ID деплоя, фактические тарифы и результат `mise run check` для опубликованной версии. [Инструменты Render MCP](https://github.com/render-oss/render-mcp-server#tools) · [Поля ответа Render для деплоя](https://api-docs.render.com/reference/retrieve-deploy).
+
+### Проверка публичной версии
+
+1. По публичному HTTPS-адресу проверьте, что `/api/health` возвращает HTTP 200 и `{"status": "ok"}`. После первого успешного запуска создайте суперпользователя в той же базе Neon. В локальный файл `.env.deploy` с правами `0600` внесите `DATABASE_URL` и `DJANGO_SECRET_KEY`. Для закрытого пакета войдите в GHCR в локальном Docker с классическим токеном `read:packages` и правом чтения пакета. Подставьте в `image_ref` ссылку на проверенный образ из сводки GitHub Actions, запустите команду и задайте пароль в интерактивном запросе. В Django Admin создайте отдельную учётную запись организатора с правом просмотра по [инструкции](docs/organizer-admin.md).
+
+   ```sh
+   image_ref='ghcr.io/shafigullinik/ai-for-developers-project-386@sha256:<digest>'
+   docker run --rm -it --platform linux/amd64 --env-file .env.deploy "$image_ref" \
+     python manage.py createsuperuser
+   ```
+
+2. Откройте публичную страницу без аккаунта в двух вкладках. В обеих выберите «Короткий звонок» и один будущий свободный интервал. Введите разные вымышленные имена и адреса на `example.com`. Имя и email отображаются в публичном списке встреч владельца. Первая отправка должна показать подтверждение, вторая — «Это время уже заняли. Выберите другое». После обновления страницы этот интервал недоступен для пересекающегося звонка.
+3. Сверьте одну запись на выбранный интервал в списке владельца и в Django Admin под учётной записью организатора. Повторите проверку после сна Render, обычного перезапуска и повторного выката того же digest через MCP. Каждый раз используйте тот же публичный адрес, учётную запись и бронирование.
+
 ---
 
 <details>

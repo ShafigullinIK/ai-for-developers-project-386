@@ -10,6 +10,11 @@ __pycache__/
 /.pytest_cache/
 /.ruff_cache/
 /.env
+/.env.deploy
+
+# Keep local MCP configuration and session data outside Git.
+/.codex/*
+!/.codex/config.toml.example
 
 # Only the project's shared agent skills are versioned.
 /.agents/*
