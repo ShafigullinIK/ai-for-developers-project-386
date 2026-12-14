@@ -135,6 +135,14 @@ env -u CI HEAVY_DIR="$shared_heavy_dir" HEAVY_SLOTS=1 mise exec -- npm run build
 
 Для сдачи согласованы Render Free Web Service для приложения и Neon Free для PostgreSQL. Сохраняйте один публичный адрес, образ в реестре и базу до принятия проекта и ещё семь календарных дней. Render автоматически запускает приложение при первом запросе после простоя. Если при создании сервиса Render потребует карту, используйте Railway Free с постоянным томом PostgreSQL и зафиксируйте причину перехода. [Условия размещения](https://github.com/ShafigullinIK/ai-for-developers-project-386/issues/29#issuecomment-7678947685) · [Выбор площадки](https://github.com/ShafigullinIK/ai-for-developers-project-386/issues/31#issuecomment-7679271083) · [Render Free](https://render.com/docs/free) · [Neon Free](https://neon.com/pricing).
 
+### Версия для сдачи
+
+[Открыть страницу записи](https://ai-for-developers-project-386atsha256.onrender.com/) можно без аккаунта. [Список предстоящих встреч](https://ai-for-developers-project-386atsha256.onrender.com/owner/bookings/) показывает результат записи владельцу.
+
+- Render MCP подтвердил статус `live` для деплоя `dep-dcfo6t29lscs739kb3e0` на Render Free Web Service. В деплое закреплён образ `ghcr.io/shafigullinik/ai-for-developers-project-386@sha256:b2030851897d39c2db5989a0dcde9382bf7b366df55dccd582a8e1322975faf7` из коммита `679fe8ae8e8469a59f9cb432ecb75a39e93c2495`. [Автономная HTTP-проверка и публикация образа](https://github.com/ShafigullinIK/ai-for-developers-project-386/actions/runs/49161909311) · [Project checks для того же коммита](https://github.com/ShafigullinIK/ai-for-developers-project-386/actions/runs/49161915880).
+- Бронирования и доступ организатора хранятся в `neondb` на ветке `production` проекта `call-calendar` на Neon Free. Neon MCP подтвердил одну строку для демонстрационного бронирования. Оба сервиса используют бесплатные тарифы.
+- 14 декабря 2026 года в Chromium одна вкладка подтвердила короткий звонок на 16 декабря с 10:00 до 10:30 в `Asia/Almaty` для `calendar-guest-35-20261214@example.com`. Вторая вкладка получила HTTP 409 и сообщение о занятом времени. После повторного выката через Render MCP в списке владельца осталась одна запись, а пересекающиеся интервалы отсутствовали в форме. Организатор нашёл эту запись в Django Admin по дате и email и открыл её с правом только на просмотр.
+
 ### Подключение MCP через OAuth
 
 [Проектный шаблон](.codex/config.toml.example) содержит адреса серверов и открытый идентификатор OAuth-клиента Render. Для подключения через Codex CLI выполните команды и завершите вход у каждого провайдера в браузере.
