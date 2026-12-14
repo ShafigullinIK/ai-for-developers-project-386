@@ -15,6 +15,10 @@ printf 'HTTP 200 /api/health %s\n' "$health"
 
 curl --fail --silent --show-error "$base_url/" | grep -Fq '/static/frontend/app.js'
 printf 'HTTP 200 /\n'
+hexlet_status=$(curl --fail --silent --show-error --header "Host: calendar.test:$port" \
+    --output /dev/null --write-out '%{http_code}' "$base_url/")
+test "$hexlet_status" = 200
+printf 'HTTP 200 / (Host: calendar.test:%s)\n' "$port"
 curl --fail --silent --show-error --output /dev/null "$base_url/static/frontend/app.js"
 printf 'HTTP 200 /static/frontend/app.js\n'
 curl --fail --silent --show-error "$base_url/api/call-types" | grep -Fq '"id": "short"'

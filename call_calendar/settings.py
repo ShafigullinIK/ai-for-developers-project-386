@@ -12,7 +12,9 @@ SECRET_KEY = (
     if DEBUG
     else os.environ["DJANGO_SECRET_KEY"]
 )
-ALLOWED_HOSTS = os.getenv("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
+ALLOWED_HOSTS = os.getenv(
+    "DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,calendar.test"
+).split(",")
 
 if os.getenv("DJANGO_HTTPS") == "1":
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")

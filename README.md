@@ -10,6 +10,8 @@
 
 [Открыть опубликованный календарь](https://ai-for-developers-project-386atsha256.onrender.com/) · [Сценарий приёмки](#проверка-публичной-версии).
 
+При удалении автономного Docker-контейнера его встроенная база удаляется вместе с ним. В опубликованной версии бронирования хранятся во внешней PostgreSQL на Neon и сохраняются при замене контейнера.
+
 ## Функционал
 
 «Календарь звонков» — веб-приложение для записи на звонки. Все гости бронируют время в одном календаре. Тип звонка определяет его длительность.
@@ -151,16 +153,21 @@ PostgreSQL на Neon Free стоит $0 и доступен без карты. �
 
 ### Подключение MCP через OAuth
 
-[Проектный шаблон](.codex/config.toml.example) содержит адреса серверов и открытый идентификатор OAuth-клиента Render. Для подключения через Codex CLI выполните команды и завершите вход у каждого провайдера в браузере.
+[Проектная конфигурация Render MCP](.codex/config.toml) содержит URL сервера и публичный идентификатор OAuth-клиента. Откройте Codex в корне репозитория и отметьте проект как доверенный. Из того же каталога запустите вход и завершите авторизацию в браузере.
 
 ```sh
-codex mcp add render --url https://mcp.render.com/mcp --oauth-client-id codex
+codex mcp login render
+```
+
+Откройте новую сессию Codex в корне проекта. В Codex CLI команда `/mcp` показывает подключённые серверы. Попросите Codex вызвать `list_workspaces` через Render MCP и убедитесь, что в ответе есть ваше рабочее пространство. [MCP в Codex](https://developers.openai.com/codex/mcp) · [Render MCP](https://render.com/docs/mcp-server).
+
+Для работы с Neon MCP добавьте сервер из [шаблона](.codex/config.toml.example) и завершите вход в браузере. Параметр `secrets=none` скрывает секреты в ответах. Если сервер уже добавлен, для повторного входа используйте `codex mcp login neon`. [Neon MCP](https://neon.com/docs/ai/neon-mcp-server#secrets-in-tool-results).
+
+```sh
 codex mcp add neon --url 'https://mcp.neon.tech/mcp?secrets=none'
 ```
 
-Если серверы уже добавлены в настройки Codex, повторный вход запускается командами `codex mcp login render` и `codex mcp login neon`.
-
-Откройте новую сессию Codex с этой конфигурацией. Проверьте подключение, запросив через MCP список рабочих пространств Render и список проектов Neon. Codex хранит данные OAuth вне проекта. Локальные `.codex/config.toml`, данные сессий в `.codex/` и файл `.env.deploy` исключены из Git. Строку подключения Neon и секрет Django вводите в настройки окружения Render. Шаблон Neon скрывает секреты в ответах MCP. [MCP в Codex](https://developers.openai.com/codex/mcp) · [Render MCP](https://render.com/docs/mcp-server) · [Neon MCP](https://neon.com/docs/ai/neon-mcp-server#secrets-in-tool-results).
+Codex хранит токены OAuth вне проекта. Git игнорирует локальные данные сессий в `.codex/` и файл `.env.deploy`. Строку подключения Neon и секрет Django вводите в настройки окружения Render.
 
 ### Публикация проверенного образа
 
