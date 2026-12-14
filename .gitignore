@@ -12,8 +12,9 @@ __pycache__/
 /.env
 /.env.deploy
 
-# Keep local MCP configuration and session data outside Git.
+# Share public MCP settings and ignore local Codex session data.
 /.codex/*
+!/.codex/config.toml
 !/.codex/config.toml.example
 
 # Only the project's shared agent skills are versioned.

@@ -1,8 +1,2 @@
-[mcp_servers.render]
-url = "https://mcp.render.com/mcp"
-
-[mcp_servers.render.oauth]
-client_id = "codex"
-
 [mcp_servers.neon]
 url = "https://mcp.neon.tech/mcp?secrets=none"
